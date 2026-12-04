@@ -14,10 +14,10 @@ export const SAMPLES = [
   { id: 'park', label: 'Park' },
   { id: 'car', label: 'Classic car' },
   { id: 'street', label: 'Street' },
-  { id: 'portrait', label: 'Portrait' },
+  { id: 'garden', label: 'Garden' },
   { id: 'night', label: 'Night' },
   { id: 'alley', label: 'Alley' },
-  { id: 'river', label: 'River' },
+  { id: 'boats', label: 'Boats' },
 ];
 
 const N = 33;
@@ -307,7 +307,7 @@ export function defaultSample(recipe) {
   const t = recipe.tags || [];
   if (filmById[recipe.film]?.mono) return 'alley';
   if (t.includes('night')) return 'night';
-  if (t.includes('portrait')) return 'portrait';
+  if (t.includes('portrait')) return 'garden';
   if (t.includes('vintage')) return 'street';
   if (t.includes('indoor')) return 'car';
   const day = ['golden', 'park', 'car', 'street'];

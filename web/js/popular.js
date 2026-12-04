@@ -12,7 +12,7 @@ export const POPULAR = [
   {
     id: 'reggies-portra', name: "Reggie's Portra", by: 'Reggie Ballesteros', site: FXW,
     url: 'https://fujixweekly.com/2022/06/11/fujifilm-x-trans-iv-film-simulation-recipe-reggies-portra/',
-    tags: ['color', 'portrait', 'daylight'], sample: 'portrait',
+    tags: ['color', 'portrait', 'daylight'], sample: 'garden',
     description: 'Flattering, warm Portra-style colour that suits people. Auto white balance makes it easy to use anywhere.',
     film: 'classic-chrome', grain: 'weak-small', colorChrome: 'strong', colorChromeBlue: 'weak',
     wb: 'auto', wbRed: 2, wbBlue: -4, dr: 'auto',
@@ -112,7 +112,7 @@ export const POPULAR = [
   {
     id: 'kodak-portra-800-v3', name: 'Kodak Portra 800 v3', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2024/02/14/kodak-portra-800-v3-fujifilm-x-t5-x-trans-v-x-e4-x-trans-iv-film-simulation-recipe/',
-    tags: ['color', 'portrait', 'daylight'], sample: 'portrait',
+    tags: ['color', 'portrait', 'daylight'], sample: 'garden',
     description: 'Warm, grainy Portra 800. Lovely at golden hour, fine in shade and indoors by a window.',
     film: 'classic-chrome', grain: 'strong-large', colorChrome: 'strong', colorChromeBlue: 'off',
     wb: 'kelvin', kelvin: 6600, wbRed: -1, wbBlue: -3, dr: '400',
@@ -232,7 +232,7 @@ export const POPULAR = [
   {
     id: 'fujicolor-natura-1600', name: 'Fujicolor Natura 1600', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2024/02/29/fujicolor-natura-1600-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'night'], sample: 'river',
+    tags: ['color', 'night'], sample: 'night',
     description: 'Soft, cool, grainy colour from Fujifilm\'s legendary low-light film.',
     film: 'classic-neg', grain: 'strong-large', colorChrome: 'strong', colorChromeBlue: 'weak',
     wb: 'kelvin', kelvin: 5500, wbRed: -1, wbBlue: -2, dr: '400',
@@ -242,7 +242,7 @@ export const POPULAR = [
   {
     id: 'pushed-cinestill-800t', name: 'Pushed CineStill 800T', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2023/07/22/pushed-cinestill-800t-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'night'], sample: 'river',
+    tags: ['color', 'night'], sample: 'night',
     description: 'Push-processed, moody cinema film. Made for overcast days, also good at night.',
     film: 'eterna-bleach', grain: 'strong-large', colorChrome: 'strong', colorChromeBlue: 'weak',
     wb: 'kelvin', kelvin: 7700, wbRed: -9, wbBlue: 5, dr: '400',
@@ -292,7 +292,7 @@ export const POPULAR = [
   {
     id: 'expired-ecn2-100t', name: 'Expired ECN-2 100T', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2024/02/01/expired-ecn-2-100t-fujifilm-x-trans-iv-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'vintage', 'night'], sample: 'river',
+    tags: ['color', 'vintage', 'night'], sample: 'night',
     description: 'Lomo-style expired cine film: teal in daylight, green-yellow at night. For the odd experiment.',
     film: 'eterna-bleach', grain: 'strong-large', colorChrome: 'strong', colorChromeBlue: 'weak',
     wb: 'kelvin', kelvin: 6000, wbRed: -9, wbBlue: -6, dr: '400',
@@ -312,7 +312,7 @@ export const POPULAR = [
   {
     id: 'ilford-fp4-plus-125', name: 'Ilford FP4 Plus 125', by: 'Anders Lindborg', site: FXW,
     url: 'https://fujixweekly.com/2022/12/28/ilford-fp4-plus-125-fujifilm-x-t5-x-trans-v-x-trans-iv-film-simulation-recipe/',
-    tags: ['bw', 'daylight'], sample: 'river',
+    tags: ['bw', 'daylight'], sample: 'boats',
     description: 'Classic, fine black and white that protects highlights. Underexpose a little.',
     film: 'monochrome', grain: 'weak-large', colorChrome: 'off', colorChromeBlue: 'off',
     wb: 'daylight', wbRed: 6, wbBlue: -8, dr: '200', monoWC: 0, monoMG: 0,
