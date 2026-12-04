@@ -12,7 +12,7 @@ export const POPULAR = [
   {
     id: 'reggies-portra', name: "Reggie's Portra", by: 'Reggie Ballesteros', site: FXW,
     url: 'https://fujixweekly.com/2022/06/11/fujifilm-x-trans-iv-film-simulation-recipe-reggies-portra/',
-    tags: ['color', 'portrait', 'daylight'], sample: 'musician',
+    tags: ['color', 'portrait', 'daylight'], sample: 'portrait',
     description: 'Flattering, warm Portra-style colour that suits people. Auto white balance makes it easy to use anywhere.',
     film: 'classic-chrome', grain: 'weak-small', colorChrome: 'strong', colorChromeBlue: 'weak',
     wb: 'auto', wbRed: 2, wbBlue: -4, dr: 'auto',
@@ -22,7 +22,7 @@ export const POPULAR = [
   {
     id: 'kodak-portra-400-v2', name: 'Kodak Portra 400 v2', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2022/12/16/kodak-portra-400-v2-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'portrait', 'daylight'], sample: 'sunset',
+    tags: ['color', 'portrait', 'daylight'], sample: 'golden',
     description: 'Warm colour-negative look, at its best in daylight and golden hour. Too warm for indoor bulbs.',
     film: 'classic-chrome', grain: 'strong-small', colorChrome: 'strong', colorChromeBlue: 'off',
     wb: 'kelvin', kelvin: 5200, wbRed: 1, wbBlue: -6, dr: '400',
@@ -82,7 +82,7 @@ export const POPULAR = [
   {
     id: 'classic-color', name: 'Classic Color', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2024/04/22/classic-color-fujifilm-x-t5-x-trans-v-and-x-e4-x-trans-iv-film-simulation-recipe/',
-    tags: ['color', 'daylight'], sample: 'sunset',
+    tags: ['color', 'daylight'], sample: 'golden',
     description: 'Bright, warm Kodak print colour, close to Portra 400. Made for sunny days.',
     film: 'classic-chrome', grain: 'strong-small', colorChrome: 'strong', colorChromeBlue: 'weak',
     wb: 'kelvin', kelvin: 5300, wbRed: 0, wbBlue: -6, dr: '400',
@@ -112,7 +112,7 @@ export const POPULAR = [
   {
     id: 'kodak-portra-800-v3', name: 'Kodak Portra 800 v3', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2024/02/14/kodak-portra-800-v3-fujifilm-x-t5-x-trans-v-x-e4-x-trans-iv-film-simulation-recipe/',
-    tags: ['color', 'portrait', 'daylight'], sample: 'musician',
+    tags: ['color', 'portrait', 'daylight'], sample: 'portrait',
     description: 'Warm, grainy Portra 800. Lovely at golden hour, fine in shade and indoors by a window.',
     film: 'classic-chrome', grain: 'strong-large', colorChrome: 'strong', colorChromeBlue: 'off',
     wb: 'kelvin', kelvin: 6600, wbRed: -1, wbBlue: -3, dr: '400',
@@ -152,7 +152,7 @@ export const POPULAR = [
   {
     id: '1970s-summer', name: "1970's Summer", by: RR, site: FXW,
     url: 'https://fujixweekly.com/2022/11/27/1970s-summer-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'daylight', 'vintage'], sample: 'sunset',
+    tags: ['color', 'daylight', 'vintage'], sample: 'golden',
     description: '1970s "New Color" warmth, soft and sun-faded. Excellent even at harsh midday.',
     film: 'nostalgic-neg', grain: 'strong-large', colorChrome: 'strong', colorChromeBlue: 'strong',
     wb: 'kelvin', kelvin: 6500, wbRed: -1, wbBlue: -4, dr: '400',
@@ -202,7 +202,7 @@ export const POPULAR = [
   {
     id: 'kodak-negative', name: 'Kodak Negative', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2022/12/22/kodak-negative-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'daylight'], sample: 'sunset',
+    tags: ['color', 'daylight'], sample: 'golden',
     description: 'Saturated, Ektar-like Kodak colour. Especially good at golden hour.',
     film: 'nostalgic-neg', grain: 'weak-large', colorChrome: 'off', colorChromeBlue: 'off',
     wb: 'auto', wbRed: 1, wbBlue: -4, dr: '400',
@@ -282,7 +282,7 @@ export const POPULAR = [
   {
     id: 'eterna-summer', name: 'Eterna Summer', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2024/04/08/eterna-summer-fujifilm-x-trans-iv-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'daylight'], sample: 'sunset',
+    tags: ['color', 'daylight'], sample: 'golden',
     description: 'Warm, cinematic summer colour on Eterna. Great for sunny days.',
     film: 'eterna', grain: 'strong-small', colorChrome: 'strong', colorChromeBlue: 'weak',
     wb: 'daylight', wbRed: 3, wbBlue: -7, dr: '200',

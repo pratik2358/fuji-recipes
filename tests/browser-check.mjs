@@ -135,9 +135,9 @@ try {
   await until(`document.querySelector('#d-preview .ba:not(.loading)')`, 20000);
   await shot('1c-detail-night');
   // switch the preview photo
-  await evaluate(`[...document.querySelectorAll('.photo-pick')].find(b => b.textContent === 'Sunset').click()`);
+  await evaluate(`[...document.querySelectorAll('.photo-pick')].find(b => b.textContent === 'Golden hour').click()`);
   await until(`document.querySelector('#d-preview .ba:not(.loading)')`, 20000);
-  check('photo switch re-renders', await evaluate(`document.querySelector('#d-preview .ba-before-img').src.includes('sunset')`));
+  check('photo switch re-renders', await evaluate(`document.querySelector('#d-preview .ba-before-img').src.includes('golden')`));
   await evaluate(`document.querySelector('#detail').close()`);
 
   // filters
