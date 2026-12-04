@@ -121,11 +121,35 @@ select { appearance: none; padding-right: 28px;
 .tag.mine { color: var(--accent); }
 .empty { color: var(--muted); text-align: center; padding: 40px; }
 
-/* A strip of colour hinting at each film simulation's look */
-.swatch { height: 64px; position: relative; }
-.swatch.big { height: 90px; border-radius: 10px; margin-bottom: 14px; }
-.swatch::after { content: ""; position: absolute; inset: 0;
-  background-image: radial-gradient(rgba(255,255,255,.08) 1px, transparent 1px); background-size: 3px 3px; opacity: var(--grain, 0); }
+/* Before / after previews */
+.ba { position: relative; overflow: hidden; background: #0c0c0e; --split: 50%; touch-action: pan-y; user-select: none; }
+.ba img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ba .ba-before-img { position: relative; }
+.card .ba { aspect-ratio: 3 / 2; }
+.card .ba .ba-before-img { position: absolute; inset: 0; }
+.ba-after { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--split)); }
+.ba-after img { position: absolute; inset: 0; }
+.ba-line { position: absolute; top: 0; bottom: 0; left: var(--split); width: 2px; margin-left: -1px; background: rgba(255,255,255,.85); box-shadow: 0 0 6px rgba(0,0,0,.5); pointer-events: none; }
+.ba-tag { position: absolute; top: 8px; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; pointer-events: none; }
+.ba-tag.l { left: 8px; }
+.ba-tag.r { right: 8px; }
+.ba.loading .ba-after, .ba.loading .ba-line, .ba.loading .ba-tag { opacity: 0; }
+.ba.loading::after { content: "Rendering…"; position: absolute; right: 8px; bottom: 8px; font-size: 11px; color: #ddd; background: rgba(0,0,0,.5); padding: 2px 7px; border-radius: 999px; }
+.ba.failed::after { content: "Preview unavailable"; }
+.ba.interactive { border-radius: 12px; cursor: ew-resize; }
+.ba.interactive::before { content: ""; position: absolute; z-index: 1; top: 50%; left: var(--split); width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: rgba(255,255,255,.9); box-shadow: 0 1px 6px rgba(0,0,0,.5); pointer-events: none; }
+.ba.loading::before { opacity: 0; }
+.ba-range { position: absolute; inset: auto 0 0 0; width: 100%; opacity: 0; height: 1px; }
+.ba-range:focus-visible + * , .ba:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.d-preview { min-height: 120px; }
+.photo-picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.photo-pick { flex: none; width: 64px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; color: var(--muted); cursor: pointer; }
+.photo-pick img, .photo-pick .plus { width: 64px; height: 44px; object-fit: cover; border-radius: 8px; border: 2px solid transparent; }
+.photo-pick .plus { display: grid; place-items: center; font-size: 22px; background: var(--panel-2); color: var(--fg); border: 1px dashed var(--line); }
+.photo-pick[aria-pressed="true"] img { border-color: var(--accent); }
+.photo-pick[aria-pressed="true"] { color: var(--fg); }
+.credit { margin: -4px 0 0; font-size: 13px; color: var(--muted); }
+.credit b { color: var(--fg); font-weight: 600; }
 
 /* Sheets (dialogs) */
 dialog.sheet {

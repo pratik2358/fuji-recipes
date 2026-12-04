@@ -4,6 +4,8 @@ import {
 } from './fuji.js';
 import { parseRecipeText } from './parse.js';
 import { LIBRARY } from './recipes.js';
+import { POPULAR } from './popular.js';
+import { SAMPLES, sampleUrl, defaultSample, renderUrl } from './preview.js';
 import { connectCamera, disconnectCamera, webUsbAvailable, CameraError } from './camera.js';
 
 const $ = (s, root = document) => root.querySelector(s);
@@ -67,42 +69,65 @@ const filters = { q: '', film: '', chip: 'all' };
 
 const allRecipes = () => [
   ...mine.map(r => ({ ...r, source: 'mine' })),
+  ...POPULAR.map(r => ({ ...r, source: 'popular' })),
   ...LIBRARY.map(r => ({ ...r, source: 'built-in' })),
 ];
 
-// ---- look of a film (for the swatch strip) ---------------------------------
+// ---- before / after previews ---------------------------------------------------
 
-const FILM_COLORS = {
-  'provia': ['#2f6fb0', '#79b06a', '#e7d9b5'],
-  'velvia': ['#1747a8', '#2f9c3c', '#f2b01e'],
-  'astia': ['#7aa3c8', '#b8cfa0', '#f3dccb'],
-  'pro-neg-hi': ['#4d6f8f', '#9fb59a', '#efd2bd'],
-  'pro-neg-std': ['#5d7488', '#a7b3a0', '#e6d3c4'],
-  'classic-chrome': ['#3c5a6e', '#8d8f6a', '#d8c6a1'],
-  'classic-neg': ['#2c5560', '#a08c4c', '#e2b98d'],
-  'nostalgic-neg': ['#6a6450', '#c49a58', '#f1d3a0'],
-  'reala-ace': ['#2f6596', '#87a86b', '#ead6bd'],
-  'eterna': ['#3a5664', '#6f7f6e', '#c9bfa6'],
-  'eterna-bleach': ['#3d4a50', '#7c7d70', '#d6cdb8'],
-  'sepia': ['#3b2a1c', '#8a6a48', '#e0c9a6'],
-};
-function swatchStyle(r) {
-  const f = filmById[r.film];
-  let c = FILM_COLORS[r.film];
-  if (f?.mono) {
-    const warm = (r.monoWC || 0) * 4, mg = (r.monoMG || 0) * 3;
-    const tint = (l) => `hsl(${warm >= 0 ? 35 : 210} ${Math.min(40, Math.abs(warm) + Math.abs(mg))}% ${l}%)`;
-    c = [tint(8), tint(45), tint(88)];
-  }
-  c ??= ['#333', '#777', '#ccc'];
-  const grain = { off: 0, 'weak-small': .45, 'weak-large': .6, 'strong-small': .8, 'strong-large': 1 }[r.grain] ?? 0;
-  return `background: linear-gradient(115deg, ${c[0]} 0%, ${c[1]} 55%, ${c[2]} 100%); --grain: ${grain}`;
+// Preview renders run one at a time so scrolling stays smooth.
+let renderChain = Promise.resolve();
+function queueRender(fn) {
+  const run = renderChain.then(() => new Promise(requestAnimationFrame)).then(fn);
+  renderChain = run.catch(() => {});
+  return run;
 }
+
+/**
+ * A before/after comparison of a recipe on a photo. The divider follows the pointer
+ * (cards) or can be dragged and moved with the keyboard (detail view).
+ */
+function beforeAfter(r, src, { width, interactive = false, ratio = null } = {}) {
+  const after = el('img', { class: 'ba-after-img', alt: `${r.name} applied`, draggable: 'false' });
+  const box = el('div', { class: `ba${interactive ? ' interactive' : ''} loading`, style: ratio ? `aspect-ratio:${ratio}` : null },
+    el('img', { class: 'ba-before-img', src, alt: 'Original photo', draggable: 'false' }),
+    el('div', { class: 'ba-after' }, after),
+    el('div', { class: 'ba-line' }),
+    el('span', { class: 'ba-tag l' }, 'Before'),
+    el('span', { class: 'ba-tag r' }, 'After'),
+  );
+  const setSplit = (f) => box.style.setProperty('--split', `${(Math.min(1, Math.max(0, f)) * 100).toFixed(1)}%`);
+  const fromEvent = (e) => { const b = box.getBoundingClientRect(); setSplit((e.clientX - b.left) / b.width); };
+  if (interactive) {
+    const range = el('input', { type: 'range', min: 0, max: 100, value: 50, class: 'ba-range', 'aria-label': 'Before / after' });
+    range.addEventListener('input', () => setSplit(range.value / 100));
+    box.append(range);
+    box.addEventListener('pointerdown', (e) => { box.setPointerCapture(e.pointerId); fromEvent(e); });
+    box.addEventListener('pointermove', (e) => { if (e.buttons) fromEvent(e); });
+  } else {
+    box.addEventListener('pointermove', fromEvent);
+    box.addEventListener('pointerleave', () => setSplit(0.5));
+  }
+  box.render = () => queueRender(() => renderUrl(r, src, width)).then((url) => {
+    after.src = url;
+    box.classList.remove('loading');
+  }).catch((e) => { console.warn('preview failed', e); box.classList.add('failed'); });
+  return box;
+}
+
+// Render card previews as they scroll into view.
+const cardObserver = 'IntersectionObserver' in window ? new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    cardObserver.unobserve(e.target);
+    e.target.render?.();
+  }
+}, { rootMargin: '300px' }) : null;
 
 // ---- library --------------------------------------------------------------
 
 const CHIPS = [
-  ['all', 'All'], ['color', 'Color'], ['bw', 'Black & white'], ['mine', 'My recipes'],
+  ['all', 'All'], ['popular', 'Popular'], ['color', 'Color'], ['bw', 'Black & white'], ['mine', 'My recipes'],
   ['daylight', 'Daylight'], ['indoor', 'Indoor'], ['night', 'Night'], ['portrait', 'Portrait'], ['vintage', 'Vintage'],
 ];
 
@@ -116,30 +141,35 @@ function renderChips() {
 function matches(r) {
   const mono = isMono(r.film);
   if (filters.chip === 'mine' && r.source !== 'mine') return false;
+  if (filters.chip === 'popular' && r.source !== 'popular') return false;
   if (filters.chip === 'color' && mono) return false;
   if (filters.chip === 'bw' && !mono) return false;
-  if (!['all', 'mine', 'color', 'bw'].includes(filters.chip) && !(r.tags || []).includes(filters.chip)) return false;
+  if (!['all', 'popular', 'mine', 'color', 'bw'].includes(filters.chip) && !(r.tags || []).includes(filters.chip)) return false;
   if (filters.film && r.film !== filters.film) return false;
   if (filters.q) {
-    const hay = [r.name, r.description, filmById[r.film]?.label, ...(r.tags || [])].join(' ').toLowerCase();
+    const hay = [r.name, r.description, r.by, filmById[r.film]?.label, ...(r.tags || [])].join(' ').toLowerCase();
     if (!filters.q.toLowerCase().split(/\s+/).every(w => hay.includes(w))) return false;
   }
   return true;
 }
 
 function card(r) {
-  return el('button', { class: 'card', type: 'button', onclick: () => openDetail(r) },
-    el('div', { class: 'swatch', style: swatchStyle(r) }),
+  const ba = beforeAfter(r, sampleUrl(defaultSample(r), true), { width: 720, ratio: '3 / 2' });
+  const c = el('button', { class: 'card', type: 'button', onclick: () => openDetail(r) },
+    ba,
     el('div', { class: 'body' },
       el('h3', {}, r.name),
-      el('span', { class: 'film' }, filmById[r.film]?.label ?? ''),
+      el('span', { class: 'film' }, [filmById[r.film]?.label, r.by && `by ${r.by}`].filter(Boolean).join(' · ')),
       r.description ? el('span', { class: 'desc' }, r.description) : null,
       el('div', { class: 'meta' },
         r.source === 'mine' ? el('span', { class: 'tag mine' }, 'Mine') : null,
+        r.source === 'built-in' ? el('span', { class: 'tag' }, 'Original') : null,
         ...(r.tags || []).filter(t => t !== 'color').slice(0, 3).map(t => el('span', { class: 'tag' }, t === 'bw' ? 'B&W' : t)),
       ),
     ),
   );
+  if (cardObserver) cardObserver.observe(ba); else ba.render();
+  return c;
 }
 
 function renderGrid() {
@@ -158,12 +188,55 @@ function setupFilters() {
 
 // ---- detail sheet ----------------------------------------------------------
 
+// The photo shown in the detail view: a sample id, or 'own' for the user's photo.
+let detailPhoto = null;
+let ownPhotoUrl = null;
+
+function photoSrc(id, small = false) {
+  return id === 'own' ? ownPhotoUrl : sampleUrl(id, small);
+}
+
+function renderDetailPreview() {
+  const r = current;
+  const id = detailPhoto ?? defaultSample(r);
+  const ba = beforeAfter(r, photoSrc(id), { width: 1400, interactive: true });
+  $('#d-preview').replaceChildren(ba);
+  ba.render();
+  const pick = (pid, label, src) => el('button', {
+    type: 'button', class: 'photo-pick', 'aria-pressed': String(pid === id), title: label,
+    onclick: () => { detailPhoto = pid; renderDetailPreview(); },
+  }, el('img', { src, alt: '' }), el('span', {}, label));
+  $('#d-photos').replaceChildren(
+    ...SAMPLES.map(s => pick(s.id, s.label, sampleUrl(s.id, true))),
+    ...(ownPhotoUrl ? [pick('own', 'Yours', ownPhotoUrl)] : []),
+    el('label', { class: 'photo-pick add', title: 'Try it on your own photo (stays on this device)' },
+      el('span', { class: 'plus' }, '+'), el('span', {}, 'Your photo'),
+      el('input', {
+        type: 'file', accept: 'image/*', hidden: true, onchange: (e) => {
+          const f = e.target.files[0];
+          if (!f) return;
+          if (ownPhotoUrl) URL.revokeObjectURL(ownPhotoUrl);
+          ownPhotoUrl = URL.createObjectURL(f);
+          detailPhoto = 'own';
+          renderDetailPreview();
+        },
+      })),
+  );
+}
+
 function openDetail(r) {
+  const same = current && $('#detail').open && current.name === r.name;
   current = r;
-  $('#d-swatch').style.cssText = swatchStyle(r);
+  if (!same) detailPhoto = null;
+  renderDetailPreview();
   $('#d-name').textContent = r.name;
   $('#d-film').textContent = r.source === 'camera' ? `Read from C${r.slot}` :
     r.source === 'shared' ? 'Shared with you' : r.source === 'mine' ? 'My recipe' : filmById[r.film]?.label;
+  $('#d-credit').replaceChildren(...(r.url ? [
+    'Recipe by ', el('b', {}, r.by || 'its creator'), ' · ',
+    el('a', { href: r.url, target: '_blank', rel: 'noopener' }, `see it on ${r.site || 'the original site'} ↗`),
+  ] : []));
+  $('#d-credit').hidden = !r.url;
   $('#d-desc').textContent = r.description || '';
   $('#d-desc').hidden = !r.description;
   $('#d-rows').replaceChildren(...recipeRows(r).flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)]));
@@ -172,7 +245,7 @@ function openDetail(r) {
   $('#d-edit').hidden = !editable;
   $('#d-delete').hidden = !editable;
   $('#d-dup').textContent = editable ? 'Duplicate' : 'Save to my recipes';
-  if (r.source === 'built-in') $('#d-dup').textContent = 'Duplicate & edit';
+  if (r.source === 'built-in' || r.source === 'popular') $('#d-dup').textContent = 'Duplicate & edit';
   $('.send-box').hidden = r.source === 'camera';
   renderSendBox();
   if (!$('#detail').open) $('#detail').showModal();
@@ -212,7 +285,7 @@ function setupDetail() {
   $('#d-edit').addEventListener('click', () => { $('#detail').close(); openEditor(current); });
   $('#d-dup').addEventListener('click', () => {
     const r = current;
-    if (r.source === 'built-in' || r.source === 'mine') {
+    if (r.source === 'built-in' || r.source === 'popular' || r.source === 'mine') {
       $('#detail').close();
       openEditor({ ...r, id: undefined, name: r.source === 'mine' ? `${r.name} copy` : r.name }, true);
     } else {
@@ -246,7 +319,7 @@ async function copy(text) {
 
 // ---- share links ------------------------------------------------------------
 
-const SHARE_KEYS = ['name', 'description', 'tags', ...Object.keys(DEFAULT_RECIPE)];
+const SHARE_KEYS = ['name', 'description', 'tags', 'by', 'site', 'url', ...Object.keys(DEFAULT_RECIPE)];
 
 function shareLink(r) {
   const data = {};
@@ -266,6 +339,12 @@ function readShareLink() {
     r.name = String(data.name || 'Shared recipe').slice(0, 60);
     r.description = String(data.description || '').slice(0, 500);
     r.tags = Array.isArray(data.tags) ? data.tags.map(String).slice(0, 8) : [];
+    // Credit travels with the link; only https links are kept.
+    if (typeof data.url === 'string' && /^https:\/\//.test(data.url)) {
+      r.url = data.url.slice(0, 300);
+      r.by = String(data.by || '').slice(0, 80);
+      r.site = String(data.site || '').slice(0, 60);
+    }
     history.replaceState(null, '', location.pathname);
     openDetail({ ...r, source: 'shared' });
   } catch {

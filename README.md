@@ -2,7 +2,8 @@
 
 A website with film simulation recipes for Fujifilm X cameras. Pick a recipe, plug the camera in with a USB cable, and send the recipe straight to a custom settings slot (C1–C7) from the browser. There's nothing to install.
 
-- A starter library of 18 recipes (colour and black & white), with search and filters
+- 35 popular recipes for X-Trans V cameras from [Fuji X Weekly](https://fujixweekly.com), credited and linked to each recipe's page, plus 18 originals; search and filter by Popular, Color, B&W, Daylight, Indoor, Night, Portrait, Vintage
+- Before/after previews of every recipe on real photos (drag to compare; try it on your own photo too, which stays on your device)
 - Make your own recipes, or paste one from a recipe website ("Paste recipe" reads the usual `Label: value` layout)
 - Share a recipe as a link, or copy it as text
 - Read what's on C1–C7, and save any slot as a recipe
@@ -49,10 +50,13 @@ Push this repo to GitHub, then go to **Settings → Pages** and set **Source** t
 | `web/js/fuji.js` | Custom-slot property codes, recipe ⇄ camera value encoding (pure, tested in node) |
 | `web/js/camera.js` | PTP over WebUSB; read, write, verify and restore slots |
 | `web/js/parse.js` | Reads pasted recipe text |
-| `web/js/recipes.js` | The built-in recipe library |
+| `web/js/popular.js` | Popular recipes, with creator credit and source links |
+| `web/js/recipes.js` | Original recipes |
+| `web/js/preview.js` | Before/after previews: film tables + white balance, tone, Color Chrome, grain |
+| `web/luts/`, `web/samples/` | Film-simulation colour tables (from FilmCam) and the preview photos |
 | `web/js/app.js` | The page |
 | `tests/fake-camera.mjs` | A simulated camera that speaks PTP, for tests |
 
 ## Credits
 
-Not affiliated with Fujifilm. The custom-slot property codes and value encodings come from [FilmKit](https://github.com/eggricesoy/filmkit) (MIT), which worked them out from USB captures of X RAW STUDIO. See [NOTICE.md](NOTICE.md). The built-in recipes were written for this project.
+Not affiliated with Fujifilm. The custom-slot property codes and value encodings come from [FilmKit](https://github.com/eggricesoy/filmkit) (MIT), which worked them out from USB captures of X RAW STUDIO. See [NOTICE.md](NOTICE.md). The popular recipes were created by Ritchie Roesch and Fuji X Weekly readers (credited on each recipe) and are published at [fujixweekly.com](https://fujixweekly.com); the app shows their settings with a link back, and the descriptions are our own short summaries. The original recipes were written for this project. Previews are approximations from colour tables fitted to Fujifilm JPEGs; the camera's own output will differ.

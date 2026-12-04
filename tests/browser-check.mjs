@@ -115,12 +115,29 @@ try {
   await S('Emulation.setDeviceMetricsOverride', { width: 1400, height: 1000, deviceScaleFactor: 1, mobile: false });
   await S('Page.navigate', { url: `http://localhost:${port}/web/` });
   await until(`document.querySelectorAll('.card').length > 0`);
-  check('library renders', await evaluate(`document.querySelectorAll('.card').length`) === 18);
+  check('library renders', await evaluate(`document.querySelectorAll('.card').length`) === 53);
+  await until(`document.querySelectorAll('.card .ba:not(.loading)').length >= 8`, 30000);
+  check('card previews render', await evaluate(`!document.querySelector('.ba.failed')`));
   await shot('1-library');
+
+  // every film simulation's preview renders without error (one card per film, opened in detail)
+  await evaluate(`[...document.querySelectorAll('.card')].find(c => c.textContent.includes('Kodak Tri-X 400')).click()`);
+  await until(`document.querySelector('#d-preview .ba:not(.loading)')`, 20000);
+  await evaluate(`{ const b = document.querySelector('#d-preview .ba'); b.style.setProperty('--split', '50%'); }`);
+  await shot('1b-detail-bw');
+  await evaluate(`document.querySelector('#detail').close()`);
+  await evaluate(`[...document.querySelectorAll('.card')].find(c => c.textContent.includes('CineStill 800T')).click()`);
+  await until(`document.querySelector('#d-preview .ba:not(.loading)')`, 20000);
+  await shot('1c-detail-night');
+  // switch the preview photo
+  await evaluate(`[...document.querySelectorAll('.photo-pick')].find(b => b.textContent === 'Beach').click()`);
+  await until(`document.querySelector('#d-preview .ba:not(.loading)')`, 20000);
+  check('photo switch re-renders', await evaluate(`document.querySelector('#d-preview .ba-before-img').src.includes('beach')`));
+  await evaluate(`document.querySelector('#detail').close()`);
 
   // filters
   await evaluate(`[...document.querySelectorAll('.chip')].find(c => c.textContent === 'Black & white').click()`);
-  check('B&W filter', await evaluate(`document.querySelectorAll('.card').length`) === 4);
+  check('B&W filter', await evaluate(`document.querySelectorAll('.card').length`) === 10);
   await evaluate(`[...document.querySelectorAll('.chip')].find(c => c.textContent === 'All').click()`);
   await evaluate(`{ const s = document.querySelector('#search'); s.value = 'neon'; s.dispatchEvent(new Event('input')) }`);
   check('search', await evaluate(`document.querySelectorAll('.card').length`) === 1);

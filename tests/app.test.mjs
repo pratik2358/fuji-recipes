@@ -7,6 +7,8 @@ import {
 import { parseRecipeText } from '../web/js/parse.js';
 import { PTPSession, FujiCamera } from '../web/js/camera.js';
 import { LIBRARY } from '../web/js/recipes.js';
+import { POPULAR } from '../web/js/popular.js';
+import { typicalExposure, defaultSample, SAMPLES } from '../web/js/preview.js';
 import { FakeCamera } from './fake-camera.mjs';
 
 const pick = (r, keys) => Object.fromEntries(keys.map(k => [k, r[k]]));
@@ -20,9 +22,25 @@ async function connect(opts) {
   return { fake, cam };
 }
 
+test('exposure ranges are read as their midpoint', () => {
+  assert.equal(typicalExposure('+1/3 to +1'), 2 / 3);
+  assert.equal(typicalExposure('0 to +2/3 (typically)'), 1 / 3);
+  assert.equal(typicalExposure('−1 to −1/3'), -2 / 3);
+  assert.ok(Math.abs(typicalExposure('+1/3 to +1 1/3') - 5 / 6) < 1e-9);
+  assert.equal(typicalExposure(''), 0);
+});
+
+test('popular recipes are credited and every one has a preview photo', () => {
+  for (const r of POPULAR) {
+    assert.match(r.url, /^https:\/\/fujixweekly\.com\//, r.id);
+    assert.ok(r.by && r.description, r.id);
+    assert.ok(SAMPLES.some(s => s.id === defaultSample(r)), r.id);
+  }
+});
+
 test('library recipes are already valid (normalizing changes nothing)', () => {
   const ids = new Set();
-  for (const r of LIBRARY) {
+  for (const r of [...POPULAR, ...LIBRARY]) {
     assert.ok(!ids.has(r.id), `duplicate id ${r.id}`);
     ids.add(r.id);
     const n = normalizeRecipe(r);

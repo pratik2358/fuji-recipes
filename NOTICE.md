@@ -28,5 +28,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+Popular recipes (`web/js/popular.js`): created by Ritchie Roesch and Fuji X Weekly readers
+(each recipe names its creator) and published at https://fujixweekly.com. Each recipe in the
+app links to its original page.
+
 Fujifilm, X RAW STUDIO and the film simulation names are trademarks of FUJIFILM Corporation.
 This project is not affiliated with or endorsed by Fujifilm.
