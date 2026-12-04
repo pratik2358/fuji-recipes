@@ -22,7 +22,7 @@ export const POPULAR = [
   {
     id: 'kodak-portra-400-v2', name: 'Kodak Portra 400 v2', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2022/12/16/kodak-portra-400-v2-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'portrait', 'daylight'], sample: 'beach',
+    tags: ['color', 'portrait', 'daylight'], sample: 'sunset',
     description: 'Warm colour-negative look, at its best in daylight and golden hour. Too warm for indoor bulbs.',
     film: 'classic-chrome', grain: 'strong-small', colorChrome: 'strong', colorChromeBlue: 'off',
     wb: 'kelvin', kelvin: 5200, wbRed: 1, wbBlue: -6, dr: '400',
@@ -32,7 +32,7 @@ export const POPULAR = [
   {
     id: 'kodak-gold-200', name: 'Kodak Gold 200', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2023/10/24/kodak-gold-200-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'daylight', 'vintage'], sample: 'kolkata',
+    tags: ['color', 'daylight', 'vintage'], sample: 'street',
     description: 'Golden, nostalgic consumer-film colour with bright highlights. Made for sunny days.',
     film: 'classic-chrome', grain: 'strong-small', colorChrome: 'weak', colorChromeBlue: 'off',
     wb: 'daylight', wbRed: 4, wbBlue: -5, dr: '400',
@@ -52,7 +52,7 @@ export const POPULAR = [
   {
     id: 'pacific-blues', name: 'Pacific Blues', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2022/12/06/pacific-blues-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'daylight', 'night'], sample: 'boats',
+    tags: ['color', 'daylight', 'night'], sample: 'park',
     description: 'Summery, beach-holiday colour with rich blues. Versatile, from fog to flowers to night.',
     film: 'classic-neg', grain: 'strong-large', colorChrome: 'strong', colorChromeBlue: 'weak',
     wb: 'kelvin', kelvin: 5800, wbRed: 1, wbBlue: -3, dr: '400',
@@ -62,7 +62,7 @@ export const POPULAR = [
   {
     id: 'reala-ace-cn', name: 'Reala Ace', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2023/09/15/reala-ace-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'daylight', 'portrait'], sample: 'boats',
+    tags: ['color', 'daylight', 'portrait'], sample: 'park',
     description: 'Soft, colourful and analog-feeling, built on Classic Negative. Works for almost anything.',
     film: 'classic-neg', grain: 'weak-small', colorChrome: 'strong', colorChromeBlue: 'strong',
     wb: 'auto', wbRed: -1, wbBlue: 1, dr: '400',
@@ -72,7 +72,7 @@ export const POPULAR = [
   {
     id: 'nostalgic-americana', name: 'Nostalgic Americana', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2024/04/29/nostalgic-americana-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'daylight', 'vintage'], sample: 'kolkata',
+    tags: ['color', 'daylight', 'vintage'], sample: 'street',
     description: 'Low-contrast, faded 1960s–70s travel-magazine colour. Best in sunshine.',
     film: 'nostalgic-neg', grain: 'strong-large', colorChrome: 'strong', colorChromeBlue: 'off',
     wb: 'kelvin', kelvin: 5800, wbRed: -2, wbBlue: -4, dr: '200',
@@ -82,7 +82,7 @@ export const POPULAR = [
   {
     id: 'classic-color', name: 'Classic Color', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2024/04/22/classic-color-fujifilm-x-t5-x-trans-v-and-x-e4-x-trans-iv-film-simulation-recipe/',
-    tags: ['color', 'daylight'], sample: 'beach',
+    tags: ['color', 'daylight'], sample: 'sunset',
     description: 'Bright, warm Kodak print colour, close to Portra 400. Made for sunny days.',
     film: 'classic-chrome', grain: 'strong-small', colorChrome: 'strong', colorChromeBlue: 'weak',
     wb: 'kelvin', kelvin: 5300, wbRed: 0, wbBlue: -6, dr: '400',
@@ -92,7 +92,7 @@ export const POPULAR = [
   {
     id: 'cinestill-800t', name: 'CineStill 800T', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2024/04/16/cinestill-800t-fujifilm-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'night'], sample: 'lanterns',
+    tags: ['color', 'night'], sample: 'night',
     description: 'Cool, cinematic night film with glowing lights. Strongly blue in daylight.',
     film: 'eterna', grain: 'strong-large', colorChrome: 'strong', colorChromeBlue: 'weak',
     wb: 'fluorescent-3', wbRed: -6, wbBlue: -4, dr: '400',
@@ -132,7 +132,7 @@ export const POPULAR = [
   {
     id: 'kodachrome-25', name: 'Kodachrome 25', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2023/03/06/kodachrome-25-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'daylight', 'vintage'], sample: 'kolkata',
+    tags: ['color', 'daylight', 'vintage'], sample: 'street',
     description: 'Crisp, fine-grained slide-film colour, a little gentler than Kodachrome 64.',
     film: 'classic-chrome', grain: 'off', colorChrome: 'strong', colorChromeBlue: 'weak',
     wb: 'daylight', wbRed: 2, wbBlue: -4, dr: '400',
@@ -142,7 +142,7 @@ export const POPULAR = [
   {
     id: 'thommys-ektachrome', name: "Thommy's Ektachrome", by: 'Thomas Schwab', site: FXW,
     url: 'https://fujixweekly.com/2023/03/24/thommys-ektachrome-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'daylight', 'portrait'], sample: 'boats',
+    tags: ['color', 'daylight', 'portrait'], sample: 'park',
     description: 'Old National Geographic slide colour. Great for landscapes and portraits in sun or shade.',
     film: 'nostalgic-neg', grain: 'weak-small', colorChrome: 'weak', colorChromeBlue: 'off',
     wb: 'kelvin', kelvin: 5000, wbRed: -1, wbBlue: 3, dr: '100',
@@ -152,7 +152,7 @@ export const POPULAR = [
   {
     id: '1970s-summer', name: "1970's Summer", by: RR, site: FXW,
     url: 'https://fujixweekly.com/2022/11/27/1970s-summer-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'daylight', 'vintage'], sample: 'beach',
+    tags: ['color', 'daylight', 'vintage'], sample: 'sunset',
     description: '1970s "New Color" warmth, soft and sun-faded. Excellent even at harsh midday.',
     film: 'nostalgic-neg', grain: 'strong-large', colorChrome: 'strong', colorChromeBlue: 'strong',
     wb: 'kelvin', kelvin: 6500, wbRed: -1, wbBlue: -4, dr: '400',
@@ -172,7 +172,7 @@ export const POPULAR = [
   {
     id: 'superia-xtra-400', name: 'Superia Xtra 400', by: 'Thomas Schwab', site: FXW,
     url: 'https://fujixweekly.com/2022/12/09/superia-xtra-400-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'daylight'], sample: 'boats',
+    tags: ['color', 'daylight'], sample: 'park',
     description: "Fujifilm's popular consumer print film: punchy greens, everyday snapshot feel.",
     film: 'classic-neg', grain: 'strong-small', colorChrome: 'off', colorChromeBlue: 'weak',
     wb: 'auto', wbRed: 3, wbBlue: -5, dr: '400',
@@ -192,7 +192,7 @@ export const POPULAR = [
   {
     id: 'timeless-negative', name: 'Timeless Negative', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2022/11/30/timeless-negative-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'vintage', 'night'], sample: 'lanterns',
+    tags: ['color', 'vintage', 'night'], sample: 'night',
     description: 'Warm 1970s American colour that looks good any time of day or night.',
     film: 'nostalgic-neg', grain: 'weak-small', colorChrome: 'strong', colorChromeBlue: 'off',
     wb: 'auto', wbRed: 2, wbBlue: -3, dr: '400',
@@ -202,7 +202,7 @@ export const POPULAR = [
   {
     id: 'kodak-negative', name: 'Kodak Negative', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2022/12/22/kodak-negative-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'daylight'], sample: 'beach',
+    tags: ['color', 'daylight'], sample: 'sunset',
     description: 'Saturated, Ektar-like Kodak colour. Especially good at golden hour.',
     film: 'nostalgic-neg', grain: 'weak-large', colorChrome: 'off', colorChromeBlue: 'off',
     wb: 'auto', wbRed: 1, wbBlue: -4, dr: '400',
@@ -212,7 +212,7 @@ export const POPULAR = [
   {
     id: 'kodak-vericolor-warm', name: 'Kodak Vericolor Warm', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2022/12/12/kodak-vericolor-warm-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'daylight', 'vintage'], sample: 'kolkata',
+    tags: ['color', 'daylight', 'vintage'], sample: 'street',
     description: 'Yellow-warm vintage Kodak colour. Daylight first, also nice at blue hour and on grey days.',
     film: 'nostalgic-neg', grain: 'weak-small', colorChrome: 'strong', colorChromeBlue: 'strong',
     wb: 'kelvin', kelvin: 3000, wbRed: 8, wbBlue: -9, dr: '100',
@@ -222,7 +222,7 @@ export const POPULAR = [
   {
     id: 'fujicolor-superia-1600', name: 'Fujicolor Superia 1600', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2024/02/25/fujicolor-superia-1600-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'night', 'indoor'], sample: 'lanterns',
+    tags: ['color', 'night', 'indoor'], sample: 'night',
     description: 'Muted, grainy high-ISO film colour. Use it at ISO 1600–6400, in low light.',
     film: 'classic-neg', grain: 'strong-large', colorChrome: 'strong', colorChromeBlue: 'weak',
     wb: 'daylight', wbRed: 3, wbBlue: 1, dr: '400',
@@ -232,7 +232,7 @@ export const POPULAR = [
   {
     id: 'fujicolor-natura-1600', name: 'Fujicolor Natura 1600', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2024/02/29/fujicolor-natura-1600-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'night'], sample: 'mountains',
+    tags: ['color', 'night'], sample: 'river',
     description: 'Soft, cool, grainy colour from Fujifilm\'s legendary low-light film.',
     film: 'classic-neg', grain: 'strong-large', colorChrome: 'strong', colorChromeBlue: 'weak',
     wb: 'kelvin', kelvin: 5500, wbRed: -1, wbBlue: -2, dr: '400',
@@ -242,7 +242,7 @@ export const POPULAR = [
   {
     id: 'pushed-cinestill-800t', name: 'Pushed CineStill 800T', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2023/07/22/pushed-cinestill-800t-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'night'], sample: 'mountains',
+    tags: ['color', 'night'], sample: 'river',
     description: 'Push-processed, moody cinema film. Made for overcast days, also good at night.',
     film: 'eterna-bleach', grain: 'strong-large', colorChrome: 'strong', colorChromeBlue: 'weak',
     wb: 'kelvin', kelvin: 7700, wbRed: -9, wbBlue: 5, dr: '400',
@@ -252,7 +252,7 @@ export const POPULAR = [
   {
     id: 'fluorescent-night', name: 'Fluorescent Night', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2023/12/04/fluorescent-night-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'night', 'indoor'], sample: 'lanterns',
+    tags: ['color', 'night', 'indoor'], sample: 'night',
     description: 'Retro tungsten-film colour for fluorescent and mixed night light. Cool with strong blues.',
     film: 'nostalgic-neg', grain: 'strong-small', colorChrome: 'strong', colorChromeBlue: 'weak',
     wb: 'fluorescent-2', wbRed: -8, wbBlue: -1, dr: '200',
@@ -262,7 +262,7 @@ export const POPULAR = [
   {
     id: 'kodak-vision3-250d-v2', name: 'Kodak Vision3 250D v2', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2023/12/19/kodak-vision3-250d-v2-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'daylight', 'vintage'], sample: 'boats',
+    tags: ['color', 'daylight', 'vintage'], sample: 'park',
     description: 'Daylight motion-picture film: soft, low-saturation and filmic.',
     film: 'nostalgic-neg', grain: 'strong-small', colorChrome: 'strong', colorChromeBlue: 'off',
     wb: 'fluorescent-1', wbRed: -5, wbBlue: 0, dr: '200',
@@ -272,7 +272,7 @@ export const POPULAR = [
   {
     id: 'vintage-cinema', name: 'Vintage Cinema', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2024/06/07/vintage-cinema-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'vintage', 'daylight'], sample: 'kolkata',
+    tags: ['color', 'vintage', 'daylight'], sample: 'street',
     description: '1950s Technicolor-era movie colour. Best in sun and golden hour; often wants underexposure.',
     film: 'nostalgic-neg', grain: 'strong-small', colorChrome: 'strong', colorChromeBlue: 'off',
     wb: 'kelvin', kelvin: 4900, wbRed: 3, wbBlue: 3, dr: '400',
@@ -282,7 +282,7 @@ export const POPULAR = [
   {
     id: 'eterna-summer', name: 'Eterna Summer', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2024/04/08/eterna-summer-fujifilm-x-trans-iv-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'daylight'], sample: 'beach',
+    tags: ['color', 'daylight'], sample: 'sunset',
     description: 'Warm, cinematic summer colour on Eterna. Great for sunny days.',
     film: 'eterna', grain: 'strong-small', colorChrome: 'strong', colorChromeBlue: 'weak',
     wb: 'daylight', wbRed: 3, wbBlue: -7, dr: '200',
@@ -292,7 +292,7 @@ export const POPULAR = [
   {
     id: 'expired-ecn2-100t', name: 'Expired ECN-2 100T', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2024/02/01/expired-ecn-2-100t-fujifilm-x-trans-iv-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'vintage', 'night'], sample: 'mountains',
+    tags: ['color', 'vintage', 'night'], sample: 'river',
     description: 'Lomo-style expired cine film: teal in daylight, green-yellow at night. For the odd experiment.',
     film: 'eterna-bleach', grain: 'strong-large', colorChrome: 'strong', colorChromeBlue: 'weak',
     wb: 'kelvin', kelvin: 6000, wbRed: -9, wbBlue: -6, dr: '400',
@@ -312,7 +312,7 @@ export const POPULAR = [
   {
     id: 'ilford-fp4-plus-125', name: 'Ilford FP4 Plus 125', by: 'Anders Lindborg', site: FXW,
     url: 'https://fujixweekly.com/2022/12/28/ilford-fp4-plus-125-fujifilm-x-t5-x-trans-v-x-trans-iv-film-simulation-recipe/',
-    tags: ['bw', 'daylight'], sample: 'mountains',
+    tags: ['bw', 'daylight'], sample: 'river',
     description: 'Classic, fine black and white that protects highlights. Underexpose a little.',
     film: 'monochrome', grain: 'weak-large', colorChrome: 'off', colorChromeBlue: 'off',
     wb: 'daylight', wbRed: 6, wbBlue: -8, dr: '200', monoWC: 0, monoMG: 0,
@@ -322,7 +322,7 @@ export const POPULAR = [
   {
     id: 'kodak-plus-x-125', name: 'Kodak Plus-X 125', by: 'Dylan Van Matre', site: FXW,
     url: 'https://fujixweekly.com/2025/09/21/kodak-plus-x-125-fujifilm-x-trans-iv-x-trans-v-film-simulation-recipe/',
-    tags: ['bw', 'daylight'], sample: 'boats',
+    tags: ['bw', 'daylight'], sample: 'park',
     description: 'Sharp, fine-grained, moderately contrasty classic black and white.',
     film: 'acros', grain: 'weak-large', colorChrome: 'strong', colorChromeBlue: 'off',
     wb: 'daylight', wbRed: 9, wbBlue: 9, dr: '200', monoWC: 0, monoMG: 0,
@@ -332,7 +332,7 @@ export const POPULAR = [
   {
     id: 'kodak-t-max-p3200', name: 'Kodak T-Max P3200', by: 'Anders Lindborg & John Sevigny', site: FXW,
     url: 'https://fujixweekly.com/2023/05/18/kodak-t-max-p3200-a-fujifilm-film-simulation-recipe-for-x-trans-iv-v/',
-    tags: ['bw', 'night', 'indoor'], sample: 'lanterns',
+    tags: ['bw', 'night', 'indoor'], sample: 'night',
     description: 'Grainy, punchy newspaper-style black and white for poor light, at ISO 3200–12800.',
     film: 'acros', grain: 'strong-large', colorChrome: 'off', colorChromeBlue: 'off',
     wb: 'kelvin', kelvin: 5500, wbRed: 4, wbBlue: 7, dr: '400', monoWC: -1, monoMG: -1,
@@ -342,7 +342,7 @@ export const POPULAR = [
   {
     id: 'agfa-scala', name: 'Agfa Scala', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2026/02/27/agfa-scala-fujifilm-recipe-for-x-trans-v-cameras/',
-    tags: ['bw'], sample: 'kolkata',
+    tags: ['bw'], sample: 'street',
     description: 'Black-and-white slide film: deep blacks, glowing highlights, very fine grain. Watch the histogram.',
     film: 'acros', grain: 'weak-small', colorChrome: 'off', colorChromeBlue: 'off',
     wb: 'auto', wbRed: 0, wbBlue: 0, dr: '100', monoWC: 0, monoMG: 0,
