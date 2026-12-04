@@ -6,7 +6,8 @@
 // recipe's typical exposure compensation, and grain. Sharpness and clarity aren't simulated.
 // It's a preview, not the camera: the real JPEG will differ.
 
-import { filmById, normalizeRecipe } from './fuji.js';
+import { filmById, normalizeRecipe, typicalExposure, renderKey } from './fuji.js';
+export { typicalExposure };
 
 export const SAMPLES = [
   { id: 'beach', label: 'Beach' },
@@ -147,20 +148,6 @@ function sample3d(data, r, g, b, out, scale = 1 / 255) {
   return out;
 }
 
-// "+1/3 to +2/3" → the middle of the range in stops (here 0.5). Blank → 0.
-export function typicalExposure(text) {
-  const nums = [];
-  const s = String(text || '').replace(/[−–]/g, '-');
-  for (const m of s.matchAll(/([+-]?)\s*(\d+)(?:\s+(\d)\/(\d)|\/(\d))?/g)) {
-    const sign = m[1] === '-' ? -1 : 1;
-    let v;
-    if (m[5]) v = Number(m[2]) / Number(m[5]);       // "2/3"
-    else v = Number(m[2]) + (m[3] ? Number(m[3]) / Number(m[4]) : 0); // "1" or "1 1/3"
-    if (v <= 3) nums.push(sign * v);
-  }
-  if (!nums.length) return 0;
-  return (Math.min(...nums) + Math.max(...nums)) / 2;
-}
 
 /**
  * Bake the colour part of a recipe into one 33³ table (Float32, 0..1).
@@ -314,4 +301,55 @@ export function defaultSample(recipe) {
   let h = 0;
   for (const ch of String(recipe.id || recipe.name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return day[h % day.length];
+}
+
+// ---- previews rendered by a real camera -------------------------------------------
+//
+// samples/cam/manifest.json lists RAW files a camera rendered with each published recipe
+// (made with render.html). A recipe uses them when its settings still match the render.
+
+let cam = null;
+
+export async function loadCameraPreviews() {
+  try {
+    const r = await fetch(new URL('../samples/cam/manifest.json', import.meta.url), { cache: 'no-cache' });
+    if (r.ok) cam = await r.json();
+  } catch { /* none: every preview is simulated */ }
+  return cam;
+}
+
+export const camUrl = (scene, file, small) =>
+  new URL(`../samples/cam/${scene}/${file}${small ? '-s' : ''}.jpg`, import.meta.url).href;
+
+/**
+ * The camera renders for a recipe: { file, camera, notes: {scene: [string]}, scenes: [{id, label, dr}] }, or null.
+ * Matched on settings, so a copy of a recipe finds them too and an edited one doesn't.
+ */
+export function cameraPreview(recipe) {
+  if (!cam) return null;
+  const key = renderKey(recipe);
+  let file = recipe.id && cam.renders[recipe.id]?.key === key ? recipe.id : null;
+  file ??= Object.keys(cam.renders).find(id => cam.renders[id].key === key) ?? null;
+  if (!file) return null;
+  const entry = cam.renders[file];
+  const scenes = entry.scenes.map(id => cam.scenes.find(s => s.id === id)).filter(Boolean);
+  if (!scenes.length) return null;
+  const notes = Array.isArray(entry.notes) ? {} : entry.notes || {};
+  return { file, camera: cam.camera, notes, scenes };
+}
+
+// Which camera scene a recipe shows first.
+export function defaultCamScene(recipe, scenes) {
+  const ids = scenes.map(s => s.id);
+  const t = recipe.tags || [];
+  const want = filmById[recipe.film]?.mono ? ['shophouse', 'skyline']
+    : t.includes('indoor') ? ['hall']
+    : t.includes('night') ? ['hotel', 'hall']
+    : t.includes('vintage') ? ['market'] : [];
+  for (const w of want) if (ids.includes(w)) return w;
+  const day = ids.filter(id => id !== 'hall' && id !== 'hotel');
+  const pool = day.length ? day : ids;
+  let h = 0;
+  for (const ch of String(recipe.id || recipe.name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return pool[h % pool.length];
 }

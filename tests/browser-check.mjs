@@ -14,8 +14,20 @@ const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/M
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
+// Camera renders are served from memory (filled by the render-page check below), never from
+// web/samples/cam on disk, so the earlier checks always see simulated previews.
+const camFiles = new Map();
+const CAM = '/web/samples/cam/';
+
 const server = createServer(async (req, res) => {
-  const path = join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (url.startsWith(CAM)) {
+    const f = camFiles.get(url.slice(CAM.length));
+    if (!f) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { 'content-type': url.endsWith('.json') ? 'application/json' : 'image/jpeg' }).end(f);
+    return;
+  }
+  const path = join(ROOT, url);
   if (!path.startsWith(ROOT)) { res.writeHead(403).end(); return; }
   try {
     const body = await readFile(path.endsWith('/') ? join(path, 'index.html') : path);
@@ -213,6 +225,66 @@ try {
   await evaluate(`document.querySelector('.card').click()`);
   await until(`document.querySelector('#detail').open`);
   await shot('7-mobile-detail', 390, 844, true);
+
+  // ---- render previews on the (simulated) camera ----
+  await S('Emulation.setDeviceMetricsOverride', { width: 1400, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await S('Page.navigate', { url: `http://localhost:${port}/web/render.html` });
+  await until(`window.fakeCam && document.querySelector('#r-connect')`);
+  await evaluate(`(async () => {
+    window.fakeCam.jpeg = new Uint8Array(await (await fetch('/web/samples/car.jpg')).arrayBuffer());
+    const root = await navigator.storage.getDirectory();
+    for await (const name of root.keys()) await root.removeEntry(name, { recursive: true });
+    window.showDirectoryPicker = async () => root;
+  })()`);
+  await click('#r-connect');
+  await until(`document.querySelector('#r-camera').textContent.includes('connected')`);
+  await evaluate(`(() => {
+    const dt = new DataTransfer();
+    dt.items.add(new File([new Uint8Array(2 * 1024 * 1024).fill(7)], 'DSCF0367.RAF'));
+    const input = document.querySelector('#r-files');
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change'));
+  })()`);
+  check('RAW file named after its scene', await evaluate(`document.querySelector('.scene input').value`) === 'shophouse');
+  await click('#r-folder');
+  await until(`!document.querySelector('#r-start').disabled`);
+  await click('#r-start');
+  await until(`document.querySelector('#r-log').textContent.includes('Done:')`, 120000);
+  const nRecipes = await evaluate(`import('/web/js/popular.js').then(async p => p.POPULAR.length + (await import('/web/js/recipes.js')).LIBRARY.length)`);
+  check('every recipe rendered once, plus the before', await evaluate(`window.fakeCam.renders.length`) === nRecipes + 1);
+  await shot('8-render-page');
+  await click('#r-start');
+  await until(`document.querySelector('#r-log').textContent.includes('already rendered')`);
+  check('a second run skips finished renders', await evaluate(`window.fakeCam.renders.length`) === nRecipes + 1);
+
+  // Hand the output to the server, then check the site uses it.
+  const files = await evaluate(`(async () => {
+    const out = {};
+    const walk = async (dir, prefix) => {
+      for await (const [name, h] of dir.entries()) {
+        if (h.kind === 'directory') await walk(h, prefix + name + '/');
+        else { const b = new Uint8Array(await (await h.getFile()).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); out[prefix + name] = btoa(s); }
+      }
+    };
+    await walk(await navigator.storage.getDirectory(), '');
+    return out;
+  })()`);
+  for (const [k, v] of Object.entries(files)) camFiles.set(k, Buffer.from(v, 'base64'));
+  const manifest = JSON.parse(camFiles.get('manifest.json'));
+  check('manifest lists the scene and every recipe', manifest.scenes[0]?.id === 'shophouse' && Object.keys(manifest.renders).length === nRecipes);
+  check('images and thumbnails saved', camFiles.has('shophouse/before.jpg') && camFiles.has('shophouse/before-s.jpg') && camFiles.has('shophouse/kodak-portra-400-v2-s.jpg'));
+
+  await S('Page.navigate', { url: `http://localhost:${port}/web/` });
+  await until(`document.querySelectorAll('.card .ba:not(.loading)').length >= 8`, 30000);
+  check('published recipes show the camera renders', await evaluate(`[...document.querySelectorAll('.card')].find(c => c.textContent.includes('Kodak Gold 200')).querySelector('.ba-after-img').src.endsWith('/samples/cam/shophouse/kodak-gold-200-s.jpg')`));
+  check('a recipe with no render is simulated', await evaluate(`[...document.querySelectorAll('.card')].find(c => c.textContent.includes('Rainy Tram')).querySelector('.ba-after-img').src.startsWith('blob:')`));
+  check('no card failed', await evaluate(`!document.querySelector('.ba.failed')`));
+  await shot('9-library-camera');
+  await evaluate(`[...document.querySelectorAll('.card')].find(c => c.textContent.includes('Kodak Portra 400 v2')).click()`);
+  await until(`document.querySelector('#d-preview .ba:not(.loading)')`, 20000);
+  check('detail says it is the camera\'s own JPEG', (await text('#d-approx')).includes('Rendered by a Fujifilm X-T5'));
+  check('detail offers the camera scenes', await evaluate(`[...document.querySelectorAll('.photo-pick')].map(b => b.textContent).join()`) === 'Shophouses,+Your photo');
+  await shot('9b-detail-camera');
 } catch (e) {
   results.push(['FAIL', 'script', e.message]);
 } finally {

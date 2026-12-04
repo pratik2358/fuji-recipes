@@ -6,6 +6,9 @@
 //   - monochromatic toning (D193/D194) refuses 0
 //   - replies are split into 512-byte USB packets, with a zero-length packet after
 //     a reply that is an exact multiple of 512
+//   - RAW conversion: a RAF uploaded with 0x900C/0x900D, settings in D185 (625 bytes,
+//     29 int32 fields at the end), D183 = 0 starts a render, the JPEG appears as an
+//     object. `renders` records the D185 fields of each render.
 
 import { PROP, SLOT_PROPS, u16, i16, packString, unpackString, readU16, FILMS } from '../web/js/fuji.js';
 
@@ -19,9 +22,14 @@ function header(len, type, code, tid) {
 }
 
 export class FakeCamera {
-  constructor({ model = 'X-T5', supportsSlots = true } = {}) {
+  constructor({ model = 'X-T5', supportsSlots = true, jpeg = new Uint8Array([0xFF, 0xD8, 0xFF, 0xD9]) } = {}) {
     this.model = model;
     this.supportsSlots = supportsSlots;
+    this.jpeg = jpeg;      // what a render returns
+    this.raf = null;
+    this.rawProfile = null;
+    this.objects = new Map();
+    this.renders = [];
     this.sessionOpen = false;
     this.slot = 1;
     this.slots = [];
@@ -49,7 +57,7 @@ export class FakeCamera {
     if (type === 1) {
       const params = [];
       for (let o = 12; o + 4 <= bytes.length; o += 4) params.push(v.getUint32(o, true));
-      if (code === 0x1016) { this.pending = { code, tid, params }; return; }
+      if (code === 0x1016 || code === 0x900C || code === 0x900D) { this.pending = { code, tid, params }; return; }
       this.handle(code, tid, params, null);
     } else if (type === 2) {
       const p = this.pending; this.pending = null;
@@ -80,9 +88,56 @@ export class FakeCamera {
     if (op === 0x1003) { this.sessionOpen = false; return this.respond(0x2001, tid); }
     if (!this.sessionOpen) return this.respond(0x2003, tid);
     if (op === 0x1001) return this.deviceInfo(tid);
+    if (op === 0x900C) {
+      const fmt = new DataView(data.buffer, data.byteOffset).getUint16(4, true);
+      this.rafExpected = fmt === 0xF802; return this.respond(this.rafExpected ? 0x2001 : 0x2002, tid);
+    }
+    if (op === 0x900D) {
+      if (!this.rafExpected) return this.respond(0x2002, tid);
+      this.raf = data; this.rawProfile = this.baseProfile();
+      return this.respond(0x2001, tid);
+    }
+    if (op === 0x1007) {
+      const b = new Uint8Array(4 + this.objects.size * 4); const v = new DataView(b.buffer);
+      v.setUint32(0, this.objects.size, true); [...this.objects.keys()].forEach((h, i) => v.setUint32(4 + i * 4, h, true));
+      this.data(op, tid, b); return this.respond(0x2001, tid);
+    }
+    if (op === 0x1009) {
+      const o = this.objects.get(params[0]);
+      if (!o) return this.respond(0x2009, tid);
+      this.data(op, tid, o); return this.respond(0x2001, tid);
+    }
+    if (op === 0x100B) { this.objects.delete(params[0]); return this.respond(0x2001, tid); }
+    if (op === 0x1015 && params[0] === 0xD185) {
+      if (!this.rawProfile) return this.respond(0x2002, tid);
+      this.data(op, tid, this.rawProfile); return this.respond(0x2001, tid);
+    }
+    if (op === 0x1016 && params[0] === 0xD185) {
+      if (!this.raf || data.length !== 625) return this.respond(0x201C, tid);
+      this.rawProfile = data.slice(); return this.respond(0x2001, tid);
+    }
+    if (op === 0x1016 && params[0] === 0xD183) {
+      if (!this.raf) return this.respond(0x2002, tid);
+      const v = new DataView(this.rawProfile.buffer, this.rawProfile.byteOffset);
+      const n = v.getUint16(0, true), off = 625 - n * 4;
+      this.renders.push(Array.from({ length: n }, (_, i) => v.getInt32(off + i * 4, true)));
+      this.objects.set(0x1000 + this.renders.length, this.jpeg);
+      return this.respond(0x2001, tid);
+    }
     if (op === 0x1015) return this.get(params[0], tid);
     if (op === 0x1016) return this.set(params[0], data, tid);
     return this.respond(0x2005, tid);
+  }
+
+  // A D185 block like the X100VI's: 625 bytes, field count first, "as shot" sentinels.
+  baseProfile() {
+    const b = new Uint8Array(625); const v = new DataView(b.buffer);
+    const n = 29; v.setUint16(0, n, true);
+    const off = 625 - n * 4;
+    for (let i = 0; i < n; i++) v.setInt32(off + i * 4, 0, true);
+    v.setInt32(off + 20 * 4, 0x8000, true);
+    v.setInt32(off + 8 * 4, 1, true);
+    return b;
   }
 
   deviceInfo(tid) {
@@ -91,7 +146,7 @@ export class FakeCamera {
     parts.push(new Uint8Array([100, 0]), new Uint8Array([14, 0, 0, 0]), new Uint8Array([100, 0]), packString(''), new Uint8Array([0, 0]));
     parts.push(u16a([0x1001, 0x1002, 0x1003, 0x1015, 0x1016]), u16a([]));
     const props = [0xD001, 0xD002];
-    if (this.supportsSlots) props.push(PROP.SLOT, PROP.NAME, ...SLOT_PROPS);
+    if (this.supportsSlots) props.push(PROP.SLOT, PROP.NAME, ...SLOT_PROPS, 0xD183, 0xD185);
     parts.push(u16a(props), u16a([]), u16a([]));
     parts.push(packString('FUJIFILM'), packString(this.model), packString('1.00'), packString('1234'));
     const len = parts.reduce((s, p) => s + p.length, 0);

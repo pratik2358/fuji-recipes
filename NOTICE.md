@@ -1,6 +1,7 @@
 # Third-party notices
 
-The Fujifilm custom-setting property codes (0xD18C–0xD1A5) and their value encodings
+The Fujifilm custom-setting property codes (0xD18C–0xD1A5) and their value encodings, and the
+RAW-conversion commands and profile layout (0x900C/0x900D, 0xD183, 0xD185),
 used in `web/js/fuji.js` and `web/js/camera.js` are based on FilmKit:
 https://github.com/eggricesoy/filmkit
 

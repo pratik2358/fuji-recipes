@@ -5,6 +5,7 @@
 
 import {
   PROP, SLOT_PROPS, PROP_LABEL, FILMS, wbById, readU16, packString, unpackString, recipeToWrites, slotName,
+  recipeToProfile, rafDynamicRange, u16,
 } from './fuji.js';
 
 export const FUJI_VENDOR_ID = 0x04CB;
@@ -13,9 +14,17 @@ const OP = {
   GetDeviceInfo: 0x1001,
   OpenSession: 0x1002,
   CloseSession: 0x1003,
+  GetObjectHandles: 0x1007,
+  GetObject: 0x1009,
+  DeleteObject: 0x100B,
   GetDevicePropValue: 0x1015,
   SetDevicePropValue: 0x1016,
+  // Fujifilm's own upload commands, used for RAW conversion
+  FujiSendObjectInfo: 0x900C,
+  FujiSendObject2: 0x900D,
 };
+const RAW_PROFILE = 0xD185;   // RAW conversion settings
+const RAW_START = 0xD183;     // write 0 to start a conversion
 const RC = { OK: 0x2001, SessionAlreadyOpen: 0x201E };
 const RC_NAMES = {
   0x2001: 'OK', 0x2002: 'General error', 0x2003: 'Session not open', 0x2005: 'Operation not supported',
@@ -24,6 +33,7 @@ const RC_NAMES = {
 };
 const TYPE = { COMMAND: 1, DATA: 2, RESPONSE: 3 };
 const TIMEOUT_MS = 5000;
+const CHUNK = 512 * 1024;
 
 export function responseName(code) {
   return RC_NAMES[code] ?? `0x${code.toString(16).padStart(4, '0')}`;
@@ -91,18 +101,22 @@ export class PTPSession {
    * One transaction. dataOut: payload to send in a data phase.
    * Returns { code, data } where data is the camera's data phase, if any.
    */
-  async transaction(op, params = [], dataOut = null) {
+  async transaction(op, params = [], dataOut = null, { timeout } = {}) {
     const tid = ++this.tid;
-    await this.pipe.send(container(TYPE.COMMAND, op, tid, params));
-    if (dataOut) await this.pipe.send(container(TYPE.DATA, op, tid, [], dataOut));
-    let c = await this.readContainer();
-    let data = null;
-    if (c.type === TYPE.DATA) {
-      data = c.body.slice();
-      c = await this.readContainer();
-    }
-    if (c.type !== TYPE.RESPONSE) throw new CameraError(`Unexpected reply from camera (type ${c.type})`);
-    return { code: c.code, data };
+    const before = this.pipe.timeoutMs;
+    if (timeout) this.pipe.timeoutMs = timeout;
+    try {
+      await this.pipe.send(container(TYPE.COMMAND, op, tid, params));
+      if (dataOut) await this.pipe.send(container(TYPE.DATA, op, tid, [], dataOut));
+      let c = await this.readContainer();
+      let data = null;
+      if (c.type === TYPE.DATA) {
+        data = c.body.slice();
+        c = await this.readContainer();
+      }
+      if (c.type !== TYPE.RESPONSE) throw new CameraError(`Unexpected reply from camera (type ${c.type})`);
+      return { code: c.code, data };
+    } finally { this.pipe.timeoutMs = before; }
   }
 
   async open() {
@@ -289,6 +303,75 @@ export class FujiCamera {
     return { problems, written: wanted.size };
   }
 
+  // ---- RAW conversion: the camera renders a RAF with a recipe ----
+
+  // Whether this camera offers RAW conversion over USB.
+  get supportsRawConversion() {
+    return !this.info || this.info.properties.length === 0 || this.info.properties.includes(RAW_PROFILE);
+  }
+
+  /**
+   * Upload a RAF (ArrayBuffer or Uint8Array). It stays on the camera for renderRecipe()
+   * until another one is loaded.
+   */
+  loadRaf(raf, onProgress = () => {}) {
+    const data = raf instanceof Uint8Array ? raf : new Uint8Array(raf);
+    return this.session.exclusive(async () => {
+      const s = this.session;
+      this.rawProfile = null;
+      // Unknown: assume DR100, which every RAF can be developed at.
+      this.rawMaxDr = rafDynamicRange(data) ?? 100;
+      // PTP ObjectInfo. The format must be 0xF802 (RAF) or the camera quietly ignores the file.
+      const info = new Uint8Array(52 + 1 + 13 * 2 + 3);
+      const v = new DataView(info.buffer);
+      v.setUint16(4, 0xF802, true);
+      v.setUint32(8, data.length, true);
+      info.set(packString('FUP_FILE.dat'), 52);
+      onProgress(`Sending the RAW file (${(data.length / 1048576).toFixed(0)} MB)…`);
+      let { code } = await s.transaction(OP.FujiSendObjectInfo, [0, 0, 0], info);
+      if (code !== RC.OK) throw new CameraError(`The camera refused the RAW file (${responseName(code)})`);
+      ({ code } = await s.transaction(OP.FujiSendObject2, [], data, { timeout: 120_000 }));
+      if (code !== RC.OK) throw new CameraError(`Uploading the RAW file failed (${responseName(code)})`);
+      const profile = await s.getProp(RAW_PROFILE);
+      if (!profile?.length) throw new CameraError('The camera did not accept the RAW file (is it from this camera model?)');
+      this.rawProfile = profile;
+      this.log(`RAW loaded (shot at DR${this.rawMaxDr}); conversion profile ${profile.length} bytes`);
+      return profile;
+    });
+  }
+
+  /**
+   * Render the loaded RAF with a recipe. Returns { jpeg: Uint8Array, notes }.
+   */
+  renderRecipe(recipe, onProgress = () => {}) {
+    return this.session.exclusive(async () => {
+      if (!this.rawProfile) throw new CameraError('Load a RAW file first');
+      const s = this.session;
+      const { profile, notes } = recipeToProfile(recipe, this.rawProfile, { maxDr: this.rawMaxDr });
+      let code = await s.setProp(RAW_PROFILE, profile);
+      if (code !== RC.OK) throw new CameraError(`The camera refused these settings (${responseName(code)})`);
+      code = await s.setProp(RAW_START, u16(0));
+      if (code !== RC.OK) throw new CameraError(`The camera would not start the conversion (${responseName(code)})`);
+      onProgress('Camera is rendering…');
+      const start = Date.now();
+      for (;;) {
+        const { code: hc, data } = await s.transaction(OP.GetObjectHandles, [0xFFFFFFFF, 0, 0]);
+        if (hc !== RC.OK) throw new CameraError(`Waiting for the render failed (${responseName(hc)})`);
+        const n = data?.length >= 4 ? new DataView(data.buffer, data.byteOffset).getUint32(0, true) : 0;
+        if (n > 0) {
+          const handle = new DataView(data.buffer, data.byteOffset).getUint32(4, true);
+          onProgress('Downloading the JPEG…');
+          const got = await s.transaction(OP.GetObject, [handle], null, { timeout: 60_000 });
+          if (got.code !== RC.OK || !got.data) throw new CameraError(`Downloading the render failed (${responseName(got.code)})`);
+          await s.transaction(OP.DeleteObject, [handle]).catch(() => {});
+          return { jpeg: got.data, notes };
+        }
+        if (Date.now() - start > 60_000) throw new CameraError('The camera took too long to render');
+        await sleep(300);
+      }
+    });
+  }
+
   async close() {
     await this.session.exclusive(() => this.session.close());
   }
@@ -305,18 +388,21 @@ class WebUSBPipe {
 
   async send(bytes) {
     if (this.broken) throw new CameraError('Connection lost — reconnect the camera', 'lost');
-    const r = await this.device.transferOut(this.epOut, bytes);
-    if (r.status !== 'ok') throw new CameraError(`USB write failed (${r.status})`, 'lost');
+    // Big uploads (RAW files) go in 512 KB pieces; some platforms reject one huge transfer.
+    for (let o = 0; o < bytes.length; o += CHUNK) {
+      const r = await this.device.transferOut(this.epOut, bytes.subarray(o, o + CHUNK));
+      if (r.status !== 'ok') throw new CameraError(`USB write failed (${r.status})`, 'lost');
+    }
   }
 
   async receive() {
     if (this.broken) throw new CameraError('Connection lost — reconnect the camera', 'lost');
     let timer;
     const timeout = new Promise((_, reject) => {
-      timer = setTimeout(() => reject(new CameraError('The camera stopped answering', 'lost')), TIMEOUT_MS);
+      timer = setTimeout(() => reject(new CameraError('The camera stopped answering', 'lost')), this.timeoutMs ?? TIMEOUT_MS);
     });
     try {
-      const r = await Promise.race([this.device.transferIn(this.epIn, 64 * 1024), timeout]);
+      const r = await Promise.race([this.device.transferIn(this.epIn, CHUNK), timeout]);
       if (r.status === 'stall') {
         await this.device.clearHalt('in', this.epIn);
         throw new CameraError('USB read stalled', 'lost');

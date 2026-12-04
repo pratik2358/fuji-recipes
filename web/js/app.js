@@ -5,7 +5,9 @@ import {
 import { parseRecipeText } from './parse.js';
 import { LIBRARY } from './recipes.js';
 import { POPULAR } from './popular.js';
-import { SAMPLES, sampleUrl, defaultSample, renderUrl } from './preview.js';
+import {
+  SAMPLES, sampleUrl, defaultSample, renderUrl, loadCameraPreviews, cameraPreview, camUrl, defaultCamScene,
+} from './preview.js';
 import { connectCamera, disconnectCamera, webUsbAvailable, CameraError } from './camera.js';
 
 const $ = (s, root = document) => root.querySelector(s);
@@ -87,7 +89,7 @@ function queueRender(fn) {
  * A before/after comparison of a recipe on a photo. The divider follows the pointer
  * (cards) or can be dragged and moved with the keyboard (detail view).
  */
-function beforeAfter(r, src, { width, interactive = false, ratio = null } = {}) {
+function beforeAfter(r, src, { width, interactive = false, ratio = null, afterSrc = null } = {}) {
   const after = el('img', { class: 'ba-after-img', alt: `${r.name} applied`, draggable: 'false' });
   const box = el('div', { class: `ba${interactive ? ' interactive' : ''} loading`, style: ratio ? `aspect-ratio:${ratio}` : null },
     el('img', { class: 'ba-before-img', src, alt: 'Original photo', draggable: 'false' }),
@@ -107,6 +109,15 @@ function beforeAfter(r, src, { width, interactive = false, ratio = null } = {}) 
   } else {
     box.addEventListener('pointermove', fromEvent);
     box.addEventListener('pointerleave', () => setSplit(0.5));
+  }
+  // A camera render is just an image; anything else is simulated here.
+  if (afterSrc) {
+    box.render = () => {
+      after.addEventListener('load', () => box.classList.remove('loading'), { once: true });
+      after.addEventListener('error', () => box.classList.add('failed'), { once: true });
+      after.src = afterSrc;
+    };
+    return box;
   }
   box.render = () => queueRender(() => renderUrl(r, src, width)).then((url) => {
     after.src = url;
@@ -154,7 +165,11 @@ function matches(r) {
 }
 
 function card(r) {
-  const ba = beforeAfter(r, sampleUrl(defaultSample(r), true), { width: 720, ratio: '3 / 2' });
+  const cp = cameraPreview(r);
+  const scene = cp && defaultCamScene(r, cp.scenes);
+  const ba = cp
+    ? beforeAfter(r, camUrl(scene, 'before', true), { ratio: '3 / 2', afterSrc: camUrl(scene, cp.file, true) })
+    : beforeAfter(r, sampleUrl(defaultSample(r), true), { width: 720, ratio: '3 / 2' });
   const c = el('button', { class: 'card', type: 'button', onclick: () => openDetail(r) },
     ba,
     el('div', { class: 'body' },
@@ -188,7 +203,8 @@ function setupFilters() {
 
 // ---- detail sheet ----------------------------------------------------------
 
-// The photo shown in the detail view: a sample id, or 'own' for the user's photo.
+// The photo shown in the detail view: a sample id, 'cam:<scene>' for a camera render,
+// or 'own' for the user's photo.
 let detailPhoto = null;
 let ownPhotoUrl = null;
 
@@ -198,16 +214,27 @@ function photoSrc(id, small = false) {
 
 function renderDetailPreview() {
   const r = current;
-  const id = detailPhoto ?? defaultSample(r);
-  const ba = beforeAfter(r, photoSrc(id), { width: 1400, interactive: true });
+  const cp = cameraPreview(r);
+  const id = detailPhoto ?? (cp ? `cam:${defaultCamScene(r, cp.scenes)}` : defaultSample(r));
+  const scene = id.startsWith('cam:') ? id.slice(4) : null;
+  const ba = scene
+    ? beforeAfter(r, camUrl(scene, 'before'), { interactive: true, afterSrc: camUrl(scene, cp.file) })
+    : beforeAfter(r, photoSrc(id), { width: 1400, interactive: true });
   $('#d-preview').replaceChildren(ba);
   ba.render();
+  $('#d-approx').textContent = scene
+    ? `Rendered by a Fujifilm ${cp.camera || 'camera'} from a RAW file with this recipe: the camera's own JPEG. `
+      + `“Before” is the same file in standard Provia. Drag to compare.`
+      + (cp.notes[scene]?.length ? ` (${cp.notes[scene].join('; ')}.)` : '')
+    : 'An approximate preview, drag to compare. Your camera\'s own JPEG will differ a little.';
   const pick = (pid, label, src) => el('button', {
     type: 'button', class: 'photo-pick', 'aria-pressed': String(pid === id), title: label,
     onclick: () => { detailPhoto = pid; renderDetailPreview(); },
   }, el('img', { src, alt: '' }), el('span', {}, label));
   $('#d-photos').replaceChildren(
-    ...SAMPLES.map(s => pick(s.id, s.label, sampleUrl(s.id, true))),
+    ...(cp
+      ? cp.scenes.map(s => pick(`cam:${s.id}`, s.label, camUrl(s.id, cp.file, true)))
+      : SAMPLES.map(s => pick(s.id, s.label, sampleUrl(s.id, true)))),
     ...(ownPhotoUrl ? [pick('own', 'Yours', ownPhotoUrl)] : []),
     el('label', { class: 'photo-pick add', title: 'Try it on your own photo (stays on this device)' },
       el('span', { class: 'plus' }, '+'), el('span', {}, 'Your photo'),
@@ -718,9 +745,12 @@ function setup() {
   $('#btn-help').addEventListener('click', () => $('#help').showModal());
   // Clicking the dimmed area outside a sheet closes it.
   $$('dialog').forEach(d => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
-  renderGrid();
-  readShareLink();
-  window.addEventListener('hashchange', readShareLink);
+  // Camera renders, if any, decide what each card shows, so load them first (a small file).
+  loadCameraPreviews().finally(() => {
+    renderGrid();
+    readShareLink();
+    window.addEventListener('hashchange', readShareLink);
+  });
 }
 
 setup();

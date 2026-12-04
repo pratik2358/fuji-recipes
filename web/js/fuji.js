@@ -425,3 +425,123 @@ export function recipeToText(recipe) {
   const r = normalizeRecipe(recipe);
   return [r.name, ...recipeRows(r).map(([k, v]) => `${k}: ${v}`)].join('\n');
 }
+
+// ---- exposure advice ------------------------------------------------------
+
+// "+1/3 to +2/3" → the middle of the range in stops (here 0.5). Blank → 0.
+export function typicalExposure(text) {
+  const nums = [];
+  const s = String(text || '').replace(/[−–]/g, '-');
+  for (const m of s.matchAll(/([+-]?)\s*(\d+)(?:\s+(\d)\/(\d)|\/(\d))?/g)) {
+    const sign = m[1] === '-' ? -1 : 1;
+    let v;
+    if (m[5]) v = Number(m[2]) / Number(m[5]);       // "2/3"
+    else v = Number(m[2]) + (m[3] ? Number(m[3]) / Number(m[4]) : 0); // "1" or "1 1/3"
+    if (v <= 3) nums.push(sign * v);
+  }
+  if (!nums.length) return 0;
+  return (Math.min(...nums) + Math.max(...nums)) / 2;
+}
+
+// ---- RAW conversion on the camera ---------------------------------------------
+//
+// The camera can render a RAF with given settings (what X RAW STUDIO does). The settings go
+// in property D185 as a list of int32 fields at the end of the block; the u16 at the start
+// says how many. Field positions from FilmKit (confirmed on the X100VI). Fields not set here
+// keep the camera's value for the loaded RAF (mostly "as shot").
+
+const D185 = {
+  exposure: 4, dr: 6, film: 8, grain: 9, colorChrome: 10, smoothSkin: 11, wb: 12, wbRed: 13, wbBlue: 14,
+  kelvin: 15, highlight: 16, shadow: 17, color: 18, sharpness: 19, nr: 20, colorChromeBlue: 25, clarity: 27,
+};
+
+// The "before" photo: Provia with everything at zero.
+
+export const NEUTRAL_RECIPE = Object.freeze({ ...DEFAULT_RECIPE, name: 'Provia, standard', film: 'provia' });
+
+// Exposure compensation a render uses: the middle of the recipe's advice, in 1/3 stops.
+export const renderThirds = (r) => Math.round(typicalExposure(r.exposure) * 3);
+
+/**
+ * The settings a camera render depends on, as a string. Two recipes with the same key
+ * render the same picture.
+ */
+export function renderKey(recipe) {
+  const r = normalizeRecipe(recipe);
+  const mono = isMono(r.film);
+  return [
+    r.film, r.grain, r.colorChrome, r.colorChromeBlue, r.smoothSkin,
+    r.wb, r.wb === 'kelvin' ? r.kelvin : '', r.wbRed, r.wbBlue, r.dr,
+    r.highlight, r.shadow, mono ? '' : r.color, r.sharpness, r.nr, r.clarity,
+    mono ? r.monoWC : '', mono ? r.monoMG : '', renderThirds(r),
+  ].join('|');
+}
+
+/**
+ * The dynamic range a RAF was shot at (100, 200 or 400), from the FUJIFILM maker note
+ * (tag 0x1403, DevelopmentDynamicRange), or null if it can't be found.
+ * DR200/DR400 work by underexposing at capture, so a RAF can't be developed at more DR
+ * than it was shot with: the camera returns a broken (green) image.
+ */
+export function rafDynamicRange(raf) {
+  const b = raf instanceof Uint8Array ? raf : new Uint8Array(raf);
+  const end = Math.min(b.length - 16, 4 * 1024 * 1024);
+  for (let i = 16; i < end; i++) {
+    // "FUJIFILM" then a little-endian offset of 12 to the IFD (the RAF header also says FUJIFILM, but not this)
+    if (b[i] !== 0x46 || b[i + 1] !== 0x55 || b[i + 2] !== 0x4A || b[i + 3] !== 0x49 || b[i + 4] !== 0x46 ||
+        b[i + 5] !== 0x49 || b[i + 6] !== 0x4C || b[i + 7] !== 0x4D || b[i + 8] !== 12 || b[i + 9] || b[i + 10] || b[i + 11]) continue;
+    const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    const n = v.getUint16(i + 12, true);
+    for (let e = 0; e < n && i + 14 + e * 12 + 12 <= b.length; e++) {
+      const at = i + 14 + e * 12;
+      if (v.getUint16(at, true) === 0x1403) {
+        const dr = v.getUint16(at + 8, true);
+        return [100, 200, 400].includes(dr) ? dr : null;
+      }
+    }
+    return null;
+  }
+  return null;
+}
+
+/**
+ * Patch the camera's D185 block (read after loading a RAF) with a recipe.
+ * maxDr: the RAF's shooting DR (see rafDynamicRange); more than that is rendered at it.
+ * Returns { profile: Uint8Array, notes: [string] }; notes name settings the render can't show.
+ */
+export function recipeToProfile(recipe, base, { maxDr = 100 } = {}) {
+  const r = normalizeRecipe(recipe);
+  const mono = isMono(r.film);
+  const profile = base.slice();
+  const v = new DataView(profile.buffer, profile.byteOffset, profile.byteLength);
+  const n = v.getUint16(0, true);
+  const off = profile.length - n * 4;
+  if (n < 28 || off < 2) throw new Error(`Unexpected RAW-conversion profile (${profile.length} bytes, ${n} fields)`);
+  const set = (field, value) => v.setInt32(off + D185[field] * 4, value, true);
+  const notes = [];
+
+  set('film', filmById[r.film].code);
+  set('exposure', Math.round(renderThirds(r) * 1000 / 3));
+  const dr = drById[r.dr];
+  if (dr.code === null) { set('dr', 100); notes.push('DR Auto shown as DR100'); }
+  else if (dr.code > maxDr) { set('dr', maxDr); notes.push(`${dr.label} shown as DR${maxDr}, the most this RAW file allows`); }
+  else set('dr', dr.code);
+  set('grain', GRAINS.find(g => g.id === r.grain).code);
+  set('colorChrome', EFFECTS.find(e => e.id === r.colorChrome).code);
+  set('colorChromeBlue', EFFECTS.find(e => e.id === r.colorChromeBlue).code);
+  set('smoothSkin', EFFECTS.find(e => e.id === r.smoothSkin).code);
+  let wb = wbById[r.wb];
+  if (wb.code === null) { notes.push(`${wb.label} shown as Auto`); wb = wbById.auto; }
+  set('wb', wb.code);
+  if (wb.id === 'kelvin') set('kelvin', r.kelvin);
+  set('wbRed', r.wbRed);
+  set('wbBlue', r.wbBlue);
+  set('highlight', Math.round(r.highlight * 10));
+  set('shadow', Math.round(r.shadow * 10));
+  if (!mono) set('color', Math.round(r.color * 10));
+  set('sharpness', Math.round(r.sharpness * 10));
+  set('nr', NR_ENCODE[String(r.nr)]);
+  set('clarity', Math.round(r.clarity * 10));
+  if (mono && (r.monoWC || r.monoMG)) notes.push('monochromatic toning added afterwards');
+  return { profile, notes };
+}

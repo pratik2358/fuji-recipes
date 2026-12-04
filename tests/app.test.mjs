@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PROP, recipeToWrites, propsToRecipe, normalizeRecipe, readU16, readI16, packString, unpackString,
-  recipeToText, slotName, DEFAULT_RECIPE,
+  recipeToText, slotName, DEFAULT_RECIPE, recipeToProfile, renderKey, NEUTRAL_RECIPE, rafDynamicRange,
 } from '../web/js/fuji.js';
 import { parseRecipeText } from '../web/js/parse.js';
 import { PTPSession, FujiCamera } from '../web/js/camera.js';
@@ -214,4 +214,88 @@ test('recipe text round-trips through the parser', () => {
     else keys.push('color');
     assert.deepEqual(pick(back.recipe, keys), pick(n, keys), r.id);
   }
+});
+
+// ---- RAW conversion on the camera ----
+
+test('a RAF renders with each recipe; the settings land in the right D185 fields', async () => {
+  const { cam, fake } = await connect();
+  assert.ok(cam.supportsRawConversion);
+  const raf = new Uint8Array(3 * 1024 * 1024 + 7).fill(9);
+  const base = await cam.loadRaf(raf);
+  assert.equal(base.length, 625);
+  assert.equal(fake.raf.length, raf.length, 'the whole file arrived');
+
+  const portra = POPULAR.find(r => r.id === 'kodak-portra-400-v2');
+  const { jpeg, notes } = await cam.renderRecipe(portra);
+  assert.deepEqual([...jpeg], [0xFF, 0xD8, 0xFF, 0xD9]);
+  assert.equal(fake.objects.size, 0, 'the render is deleted from the camera after download');
+  const f = fake.renders.at(-1);
+  const r = normalizeRecipe(portra);
+  assert.equal(f[8], 11, 'film: Classic Chrome');
+  assert.equal(f[16], r.highlight * 10);
+  assert.equal(f[17], r.shadow * 10);
+  assert.equal(f[18], r.color * 10);
+  assert.equal(f[13], r.wbRed);
+  assert.equal(f[14], r.wbBlue);
+  assert.equal(f[4], Math.round(Math.round(typicalExposure(r.exposure) * 3) * 1000 / 3), 'exposure in 1/3 stops');
+  assert.equal(f[6], 100, 'DR400 capped: the test RAF has no DR tag, so DR100 is assumed');
+  assert.deepEqual(notes, ['DR400 shown as DR100, the most this RAW file allows']);
+
+  // Every recipe produces a profile the camera takes.
+  for (const rec of [...LIBRARY, ...POPULAR, NEUTRAL_RECIPE]) await cam.renderRecipe(rec);
+  assert.equal(fake.renders.length, 2 + LIBRARY.length + POPULAR.length);
+  const neutral = fake.renders.at(-1);
+  assert.deepEqual([neutral[8], neutral[9], neutral[10], neutral[16], neutral[17], neutral[18], neutral[4]], [1, 1, 1, 0, 0, 0, 0]);
+});
+
+test('render notes: B&W skips Color and flags toning; unwritable WB is shown as Auto', () => {
+  const base = new FakeCamera().baseProfile();
+  const v = (p) => { const d = new DataView(p.buffer); const off = 625 - 29 * 4; return (i) => d.getInt32(off + i * 4, true); };
+  const bw = recipeToProfile({ film: 'acros-r', color: 3, monoWC: 2, monoMG: 0 }, base);
+  assert.equal(v(bw.profile)(18), 0, 'Color untouched on B&W');
+  assert.deepEqual(bw.notes, ['monochromatic toning added afterwards']);
+  const awp = recipeToProfile({ wb: 'auto-white', dr: 'auto' }, base);
+  assert.equal(v(awp.profile)(12), 2);
+  assert.equal(awp.notes.length, 2);
+  assert.throws(() => recipeToProfile({}, new Uint8Array(40)));
+});
+
+test('render keys: same settings, same key; any visible change, new key', () => {
+  const r = POPULAR[0];
+  assert.equal(renderKey(r), renderKey({ ...r, name: 'Copy', description: 'x', tags: [] }));
+  assert.notEqual(renderKey(r), renderKey({ ...r, shadow: r.shadow + 1 }));
+  assert.notEqual(renderKey(r), renderKey({ ...r, exposure: '+1' }));
+  assert.equal(renderKey({ film: 'acros', color: 2 }), renderKey({ film: 'acros', color: -1 }), 'Color does nothing on B&W');
+  const keys = new Set([...LIBRARY, ...POPULAR].map(renderKey));
+  assert.equal(keys.size, LIBRARY.length + POPULAR.length, 'every published recipe renders differently');
+});
+
+// A RAF-like buffer: the RAF header, then a FUJIFILM maker note whose IFD holds tag 0x1403.
+function fakeRaf(dr) {
+  const b = new Uint8Array(4096);
+  b.set(new TextEncoder().encode('FUJIFILMCCD-RAW 0201'), 0);
+  const at = 1000;
+  b.set(new TextEncoder().encode('FUJIFILM'), at);
+  const v = new DataView(b.buffer);
+  v.setUint32(at + 8, 12, true);
+  v.setUint16(at + 12, 2, true);
+  v.setUint16(at + 14, 0x1402, true); v.setUint16(at + 16, 3, true); v.setUint32(at + 18, 1, true); v.setUint16(at + 22, 7, true);
+  v.setUint16(at + 26, 0x1403, true); v.setUint16(at + 28, 3, true); v.setUint32(at + 30, 1, true); v.setUint16(at + 34, dr, true);
+  return b;
+}
+
+test('the RAF\'s shooting DR is read and no recipe is rendered past it', async () => {
+  assert.equal(rafDynamicRange(fakeRaf(400)), 400);
+  assert.equal(rafDynamicRange(fakeRaf(200)), 200);
+  assert.equal(rafDynamicRange(new Uint8Array(4096)), null);
+  const base = new FakeCamera().baseProfile();
+  const field = (p, i) => new DataView(p.buffer).getInt32(625 - 29 * 4 + i * 4, true);
+  for (const [maxDr, dr, want] of [[100, '400', 100], [200, '400', 200], [400, '400', 400], [100, '200', 100], [400, '200', 200], [100, '100', 100]]) {
+    assert.equal(field(recipeToProfile({ dr }, base, { maxDr }).profile, 6), want, `DR${dr} on a DR${maxDr} RAF`);
+  }
+  const { cam, fake } = await connect();
+  await cam.loadRaf(fakeRaf(400));
+  await cam.renderRecipe(POPULAR.find(r => r.id === 'kodak-portra-400-v2'));
+  assert.equal(fake.renders.at(-1)[6], 400, 'a DR400 RAF renders DR400 recipes at DR400');
 });
