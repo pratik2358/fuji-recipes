@@ -1,0 +1,10 @@
+{
+  "name": "fuji-recipes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check:browser": "node tests/browser-check.mjs",
+    "start": "python3 -m http.server 8000 --directory web"
+  }
+}

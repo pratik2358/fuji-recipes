@@ -1,0 +1,58 @@
+# Film Recipes
+
+A website with film simulation recipes for Fujifilm X cameras. Pick a recipe, plug the camera in with a USB cable, and send the recipe straight to a custom settings slot (C1–C7) from the browser. There's nothing to install.
+
+- A starter library of 18 recipes (colour and black & white), with search and filters
+- Make your own recipes, or paste one from a recipe website ("Paste recipe" reads the usual `Label: value` layout)
+- Share a recipe as a link, or copy it as text
+- Read what's on C1–C7, and save any slot as a recipe
+- Before every send, the slot's old contents are saved, so you can undo
+- After every send, every setting is read back from the camera and checked
+
+Your recipes and backups stay in your browser (localStorage). Nothing is uploaded anywhere.
+
+## Using it
+
+1. Open the site in **Chrome** or **Edge** on a computer, or **Chrome on Android**. Safari and Firefox don't support WebUSB, so they can only browse.
+2. On the camera: **Setup → Connection Setting → PC Connection Mode → USB RAW CONV./BACKUP RESTORE**.
+3. Plug the camera in and press **Connect camera**.
+
+On a Mac, if it won't connect: quit Photos and Image Capture. If it still fails, run `killall -9 ptpcamerad` in Terminal and press Connect again straight away. macOS grabs cameras for its photo importer.
+
+### What's written
+
+The slot's name, film simulation, grain, color chrome effect and FX blue, smooth skin, white balance with its shift (and colour temperature), dynamic range, highlight, shadow, color, sharpness, high ISO NR, clarity and monochromatic toning. Image size, quality and the slot's other settings are left as they are.
+
+Not writable yet: **DR Auto** and **Auto (White Priority)** white balance. The camera codes for these haven't been worked out. When a recipe uses one, the app writes everything else and tells you what to set by hand. ISO and exposure compensation aren't part of a custom slot, so they're shown as advice.
+
+### Cameras
+
+The USB commands for custom slots have been confirmed on the X100VI by the FilmKit project. Other recent bodies that X RAW STUDIO supports should work. On connect, the app asks the camera whether it supports custom slots over USB. If a recipe uses a film simulation the camera doesn't have, the camera refuses that one setting and the app reports it.
+
+## Run locally
+
+```
+npm start        # serves web/ at http://localhost:8000 (WebUSB works on localhost)
+npm test         # encoder, parser, and the full write/verify/restore flow against a simulated camera
+```
+
+No build step: `web/` is the site as served.
+
+## Host on GitHub Pages
+
+Push this repo to GitHub, then go to **Settings → Pages** and set **Source** to **GitHub Actions**. `.github/workflows/pages.yml` publishes `web/` on every push to `main`. WebUSB needs HTTPS, which GitHub Pages provides.
+
+## Code
+
+| File | What it does |
+| --- | --- |
+| `web/js/fuji.js` | Custom-slot property codes, recipe ⇄ camera value encoding (pure, tested in node) |
+| `web/js/camera.js` | PTP over WebUSB; read, write, verify and restore slots |
+| `web/js/parse.js` | Reads pasted recipe text |
+| `web/js/recipes.js` | The built-in recipe library |
+| `web/js/app.js` | The page |
+| `tests/fake-camera.mjs` | A simulated camera that speaks PTP, for tests |
+
+## Credits
+
+Not affiliated with Fujifilm. The custom-slot property codes and value encodings come from [FilmKit](https://github.com/eggricesoy/filmkit) (MIT), which worked them out from USB captures of X RAW STUDIO. See [NOTICE.md](NOTICE.md). The built-in recipes were written for this project.

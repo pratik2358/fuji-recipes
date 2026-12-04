@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Film Recipes</title>
+  <meta name="description" content="Film simulation recipes for Fujifilm X cameras, sent straight to C1–C7 over USB from your browser.">
+  <meta name="theme-color" content="#000000">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icon.svg" alt="" width="26" height="26">
+      <span>Film Recipes</span>
+    </div>
+    <span class="spacer"></span>
+    <button id="btn-help" class="ghost" type="button" aria-label="How it works"><span class="help-long">How it works</span><span class="help-short">?</span></button>
+    <button id="btn-camera" class="camera-btn" type="button">
+      <span class="dot" aria-hidden="true"></span>
+      <span id="camera-label">Connect</span>
+    </button>
+  </header>
+
+  <div id="no-usb" class="banner" hidden>
+    This browser can't talk to USB devices. You can browse and edit recipes here, but to send them to a camera,
+    open this page in <b>Chrome</b> or <b>Edge</b> on a computer or an Android phone.
+  </div>
+
+  <section id="camera-panel" class="camera-panel" hidden>
+    <div class="camera-head">
+      <h2 id="camera-model">Camera</h2>
+      <span class="muted" id="camera-status"></span>
+      <span class="spacer"></span>
+      <button id="btn-read" class="ghost small" type="button">Read C1–C7</button>
+      <button id="btn-backups" class="ghost small" type="button">Backups</button>
+    </div>
+    <ol id="slots" class="slots"></ol>
+  </section>
+
+  <main class="layout">
+    <section class="library">
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search recipes" aria-label="Search recipes">
+        <select id="film-filter" aria-label="Film simulation"></select>
+        <span class="spacer"></span>
+        <button id="btn-paste" class="ghost" type="button">Paste recipe</button>
+        <button id="btn-new" class="primary" type="button">New recipe</button>
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="Filter"></div>
+      <div id="grid" class="grid"></div>
+      <p id="empty" class="empty" hidden>No recipes match.</p>
+    </section>
+  </main>
+
+  <!-- Recipe details -->
+  <dialog id="detail" class="sheet">
+    <form method="dialog" class="sheet-inner">
+      <div class="swatch big" id="d-swatch"></div>
+      <header class="sheet-head">
+        <div>
+          <h2 id="d-name"></h2>
+          <p class="muted" id="d-film"></p>
+        </div>
+        <button class="icon close" value="close" aria-label="Close">✕</button>
+      </header>
+      <p id="d-desc"></p>
+      <dl id="d-rows" class="rows"></dl>
+      <p class="muted small-print">ISO and exposure compensation aren't stored in a custom slot. Set them on the dials.</p>
+
+      <div class="send-box">
+        <h3>Send to camera</h3>
+        <div class="slot-pick" id="d-slots" role="radiogroup" aria-label="Custom slot"></div>
+        <button type="button" id="d-send" class="primary wide">Send to C1</button>
+        <p class="muted small-print" id="d-send-hint"></p>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="d-edit" class="ghost">Edit</button>
+        <button type="button" id="d-dup" class="ghost">Duplicate</button>
+        <button type="button" id="d-copy" class="ghost">Copy text</button>
+        <button type="button" id="d-share" class="ghost">Copy link</button>
+        <span class="spacer"></span>
+        <button type="button" id="d-delete" class="ghost danger">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Editor -->
+  <dialog id="editor" class="sheet">
+    <form id="e-form" class="sheet-inner" novalidate>
+      <header class="sheet-head">
+        <h2 id="e-title">Edit recipe</h2>
+        <button type="button" class="icon close" data-close aria-label="Close">✕</button>
+      </header>
+      <div class="form-grid">
+        <label class="span2">Name <input name="name" maxlength="60" required>
+          <small class="muted">The camera shows the first 25 characters.</small></label>
+        <label class="span2">Description <textarea name="description" rows="2"></textarea></label>
+        <label>Film simulation <select name="film"></select></label>
+        <label>Grain effect <select name="grain"></select></label>
+        <label>Color chrome effect <select name="colorChrome"></select></label>
+        <label>Color chrome FX blue <select name="colorChromeBlue"></select></label>
+        <label>White balance <select name="wb"></select></label>
+        <label data-when="kelvin">Color temperature (K) <input name="kelvin" type="number" step="10"></label>
+        <label>WB shift red <input name="wbRed" type="number" step="1"></label>
+        <label>WB shift blue <input name="wbBlue" type="number" step="1"></label>
+        <label>Dynamic range <select name="dr"></select></label>
+        <label>Smooth skin <select name="smoothSkin"></select></label>
+        <label>Highlight <input name="highlight" type="number" step="0.5"></label>
+        <label>Shadow <input name="shadow" type="number" step="0.5"></label>
+        <label data-when="color">Color <input name="color" type="number" step="1"></label>
+        <label data-when="mono">Mono toning warm/cool <input name="monoWC" type="number" step="1"></label>
+        <label data-when="mono">Mono toning magenta/green <input name="monoMG" type="number" step="1"></label>
+        <label>Sharpness <input name="sharpness" type="number" step="1"></label>
+        <label>High ISO NR <input name="nr" type="number" step="1"></label>
+        <label>Clarity <input name="clarity" type="number" step="1"></label>
+        <label>ISO (advice) <input name="iso" placeholder="Auto, up to ISO 6400"></label>
+        <label>Exposure comp. (advice) <input name="exposure" placeholder="+1/3"></label>
+        <label class="span2">Tags <input name="tags" placeholder="color, daylight, warm"></label>
+      </div>
+      <div class="actions">
+        <span class="spacer"></span>
+        <button type="button" class="ghost" data-close>Cancel</button>
+        <button type="submit" class="primary">Save to my recipes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Paste -->
+  <dialog id="paste" class="sheet">
+    <form id="p-form" class="sheet-inner">
+      <header class="sheet-head">
+        <h2>Paste a recipe</h2>
+        <button type="button" class="icon close" data-close aria-label="Close">✕</button>
+      </header>
+      <p class="muted">Paste a recipe's settings from a website or a note: one setting per line, like
+        <code>Highlight: -1</code> or <code>White Balance: 5500K, +2 Red &amp; -4 Blue</code>. Put the name on the first line.</p>
+      <textarea id="p-text" rows="14" placeholder="Name of the recipe&#10;Film Simulation: Classic Chrome&#10;Grain Effect: Weak, Small&#10;Color Chrome Effect: Strong&#10;…"></textarea>
+      <p id="p-report" class="muted"></p>
+      <div class="actions">
+        <span class="spacer"></span>
+        <button type="button" class="ghost" data-close>Cancel</button>
+        <button type="submit" class="primary">Read recipe</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Send result -->
+  <dialog id="result" class="sheet narrow">
+    <form method="dialog" class="sheet-inner">
+      <header class="sheet-head">
+        <h2 id="r-title"></h2>
+        <button class="icon close" value="close" aria-label="Close">✕</button>
+      </header>
+      <div id="r-body"></div>
+      <div class="actions">
+        <button type="button" id="r-undo" class="ghost">Undo — put the old C1 back</button>
+        <span class="spacer"></span>
+        <button class="primary" value="close">Done</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Backups -->
+  <dialog id="backups" class="sheet narrow">
+    <form method="dialog" class="sheet-inner">
+      <header class="sheet-head">
+        <h2>Backups</h2>
+        <button class="icon close" value="close" aria-label="Close">✕</button>
+      </header>
+      <p class="muted">Before each send, the slot's old contents are saved here, in this browser. Restore one to put it back.</p>
+      <ul id="b-list" class="backup-list"></ul>
+    </form>
+  </dialog>
+
+  <!-- Help -->
+  <dialog id="help" class="sheet">
+    <form method="dialog" class="sheet-inner prose">
+      <header class="sheet-head">
+        <h2>How it works</h2>
+        <button class="icon close" value="close" aria-label="Close">✕</button>
+      </header>
+      <p>This page writes a recipe into one of your camera's custom settings slots (C1–C7) over a USB cable, the same way
+        Fujifilm's X RAW STUDIO talks to the camera. Nothing is installed and nothing leaves your computer.</p>
+      <h3>Connect</h3>
+      <ol>
+        <li>Use <b>Chrome</b> or <b>Edge</b> on a computer, or <b>Chrome on Android</b> with a USB‑C cable. Safari and Firefox can't reach USB devices.</li>
+        <li>On the camera: <b>Setup → Connection Setting → PC Connection Mode → USB RAW CONV./BACKUP RESTORE</b>.</li>
+        <li>Turn the camera on, plug in the cable, then press <b>Connect camera</b> and pick it from the list.</li>
+      </ol>
+      <h3>If it won't connect</h3>
+      <ul>
+        <li><b>Mac:</b> macOS grabs cameras for Photos and Image Capture. Quit those apps. If it still fails, open Terminal,
+          run <code>killall -9 ptpcamerad</code>, and press Connect within a few seconds.</li>
+        <li><b>Windows:</b> close X RAW STUDIO, X Acquire and any photo importer. If Chrome still can't open the camera, the
+          Windows camera driver may be holding it.</li>
+        <li><b>Linux:</b> you may need a udev rule: <code>SUBSYSTEM=="usb", ATTR{idVendor}=="04cb", MODE="0666"</code>.</li>
+        <li>Only one tab can use the camera at a time.</li>
+      </ul>
+      <h3>Cameras</h3>
+      <p>The USB commands for custom slots have been confirmed on the X100VI, and should work on other recent bodies that
+        X RAW STUDIO supports. When you connect, the app asks the camera whether it offers custom slots over USB and tells
+        you if it doesn't. If a recipe uses a film simulation your camera doesn't have, the camera refuses that setting and
+        the app says so.</p>
+      <h3>What gets written</h3>
+      <p>Film simulation, grain, color chrome effects, smooth skin, white balance and its shift, dynamic range, highlight,
+        shadow, color, sharpness, noise reduction, clarity, monochromatic toning, and the slot's name. Image size, quality and
+        the other settings in the slot are kept. After writing, the app reads every value back to check it.</p>
+      <p>A few settings can't be written yet: <b>DR Auto</b> and <b>Auto (White Priority)</b>. When a recipe uses them, the
+        app writes the rest and tells you what to change on the camera.</p>
+      <h3>Safety</h3>
+      <p>Before each send, the slot's old contents are saved (see <b>Backups</b>), so you can put them back.</p>
+      <p class="muted">Not affiliated with Fujifilm. The USB protocol details come from the open-source
+        <a href="https://github.com/eggricesoy/filmkit" target="_blank" rel="noopener">FilmKit</a> project.
+        The built-in recipes were written for this app.</p>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
