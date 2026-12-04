@@ -9,6 +9,7 @@
 import { filmById, normalizeRecipe } from './fuji.js';
 
 export const SAMPLES = [
+  { id: 'beach', label: 'Beach' },
   { id: 'sunset', label: 'Sunset' },
   { id: 'park', label: 'Park' },
   { id: 'car', label: 'Classic car' },

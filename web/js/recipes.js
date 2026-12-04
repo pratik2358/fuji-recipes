@@ -118,7 +118,7 @@ export const LIBRARY = [
   {
     id: 'cyan-tide',
     name: 'Cyan Tide',
-    tags: ['color', 'daylight', 'cool'],
+    tags: ['color', 'daylight', 'cool'], sample: 'beach',
     description: 'Clean whites and cyan water. For beaches, pools and blue-sky days.',
     film: 'pro-neg-hi', grain: 'weak-small', colorChrome: 'weak', colorChromeBlue: 'strong',
     wb: 'auto', wbRed: -2, wbBlue: 1, dr: '200',

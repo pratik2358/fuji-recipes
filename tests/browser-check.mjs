@@ -126,6 +126,11 @@ try {
   await evaluate(`{ const b = document.querySelector('#d-preview .ba'); b.style.setProperty('--split', '50%'); }`);
   await shot('1b-detail-bw');
   await evaluate(`document.querySelector('#detail').close()`);
+  await evaluate(`[...document.querySelectorAll('.card')].find(c => c.textContent.includes('Cyan Tide')).click()`);
+  await until(`document.querySelector('#d-preview .ba:not(.loading)')`, 20000);
+  check('recipe uses its own sample photo', await evaluate(`document.querySelector('#d-preview .ba-before-img').src.includes('beach')`));
+  await shot('1d-detail-beach');
+  await evaluate(`document.querySelector('#detail').close()`);
   await evaluate(`[...document.querySelectorAll('.card')].find(c => c.textContent.includes('CineStill 800T')).click()`);
   await until(`document.querySelector('#d-preview .ba:not(.loading)')`, 20000);
   await shot('1c-detail-night');

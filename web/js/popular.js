@@ -52,7 +52,7 @@ export const POPULAR = [
   {
     id: 'pacific-blues', name: 'Pacific Blues', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2022/12/06/pacific-blues-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'daylight', 'night'], sample: 'park',
+    tags: ['color', 'daylight', 'night'], sample: 'beach',
     description: 'Summery, beach-holiday colour with rich blues. Versatile, from fog to flowers to night.',
     film: 'classic-neg', grain: 'strong-large', colorChrome: 'strong', colorChromeBlue: 'weak',
     wb: 'kelvin', kelvin: 5800, wbRed: 1, wbBlue: -3, dr: '400',
