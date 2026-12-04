@@ -336,19 +336,50 @@ class WebUSBPipe {
   }
 }
 
-async function openPipe(device) {
-  await device.open();
-  if (!device.configuration) await device.selectConfiguration(1);
-  // The still-image (PTP) interface: class 6. Fall back to the first one with bulk endpoints.
-  const ifaces = device.configuration.interfaces;
-  const pick = ifaces.find(i => i.alternate.interfaceClass === 6) ??
-    ifaces.find(i => i.alternate.endpoints.some(e => e.type === 'bulk'));
-  if (!pick) throw new CameraError('This device has no PTP interface');
-  try {
-    await device.claimInterface(pick.interfaceNumber);
-  } catch (e) {
-    throw new CameraError(String(e.message || e), 'busy');
+const BUSY_RETRY_MS = 50;
+const BUSY_GIVE_UP_MS = 120_000;
+
+/**
+ * Claim the PTP interface. If another program holds it (on macOS, ptpcamerad does as
+ * soon as a camera is plugged in), call onBusy() once and keep retrying until the
+ * interface comes free or signal aborts. macOS restarts ptpcamerad about a second after
+ * it is killed, so retrying quickly is what catches the gap.
+ */
+async function claim(device, iface, onBusy, signal) {
+  const start = Date.now();
+  let told = false;
+  for (;;) {
+    try {
+      await device.claimInterface(iface);
+      return;
+    } catch (e) {
+      if (!onBusy) throw new CameraError(String(e.message || e), 'busy');
+      if (!told) { told = true; onBusy(); }
+      if (signal?.aborted) throw new CameraError('Stopped waiting for the camera', 'cancelled');
+      if (Date.now() - start > BUSY_GIVE_UP_MS) throw new CameraError(String(e.message || e), 'busy');
+      await sleep(BUSY_RETRY_MS);
+    }
   }
+}
+
+async function openPipe(device, { onBusy, signal } = {}) {
+  await device.open();
+  try {
+    if (!device.configuration) await device.selectConfiguration(1);
+    // The still-image (PTP) interface: class 6. Fall back to the first one with bulk endpoints.
+    const ifaces = device.configuration.interfaces;
+    const pick = ifaces.find(i => i.alternate.interfaceClass === 6) ??
+      ifaces.find(i => i.alternate.endpoints.some(e => e.type === 'bulk'));
+    if (!pick) throw new CameraError('This device has no PTP interface');
+    await claim(device, pick.interfaceNumber, onBusy, signal);
+    return pipeFor(device, pick);
+  } catch (e) {
+    try { await device.close(); } catch { /* ignore */ }
+    throw e;
+  }
+}
+
+function pipeFor(device, pick) {
   const eps = pick.alternate.endpoints;
   const epIn = eps.find(e => e.type === 'bulk' && e.direction === 'in')?.endpointNumber;
   const epOut = eps.find(e => e.type === 'bulk' && e.direction === 'out')?.endpointNumber;
@@ -360,7 +391,7 @@ async function openPipe(device) {
  * Ask the user to pick the camera (must run inside a click handler), open it and start a session.
  * Pass a device to reconnect to one already permitted.
  */
-export async function connectCamera(log, device = null) {
+export async function connectCamera(log, device = null, { onBusy, signal } = {}) {
   if (!webUsbAvailable()) throw new CameraError('This browser has no WebUSB', 'unsupported');
   if (!device) {
     try {
@@ -370,7 +401,7 @@ export async function connectCamera(log, device = null) {
       throw new CameraError(String(e.message || e), e.name === 'SecurityError' ? 'security' : 'other');
     }
   }
-  const pipe = await openPipe(device);
+  const pipe = await openPipe(device, { onBusy, signal });
   const camera = new FujiCamera(new PTPSession(pipe, log), log);
   camera.device = device;
   camera.pipe = pipe;

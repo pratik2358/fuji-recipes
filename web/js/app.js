@@ -415,20 +415,49 @@ function renderSlots() {
 function explain(err) {
   if (!(err instanceof CameraError)) return String(err?.message || err);
   if (err.kind === 'busy') {
-    const mac = /Mac/.test(navigator.platform);
-    return mac
-      ? 'Another program is holding the camera. Quit Photos and Image Capture; if that doesn\'t help, run “killall -9 ptpcamerad” in Terminal and press Connect again right away.'
+    return isMac()
+      ? `macOS is still holding the camera. Press Connect, then run “${KILL_CMD}” in Terminal while this page waits.`
       : 'Another program is holding the camera. Close X RAW STUDIO, X Acquire and any photo importer, then try again.';
   }
   if (err.kind === 'lost') return 'The camera stopped answering. Check the cable and that the camera is on, then connect again.';
   return err.message;
 }
 
+const isMac = () => /Mac/.test(navigator.platform) && !/iPhone|iPad/.test(navigator.userAgent);
+const KILL_CMD = 'killall -9 ptpcamerad';
+
+// Shown while another program holds the camera. The connection keeps retrying in the
+// background and goes through by itself once the camera is free.
+function showWaiting(abort) {
+  const copyBtn = el('button', {
+    type: 'button', class: 'ghost small', onclick: async () => { await copy(KILL_CMD); copyBtn.textContent = 'Copied'; },
+  }, 'Copy');
+  const body = isMac()
+    ? [
+      el('p', {}, 'macOS has grabbed the camera for its photo importer. To free it, open Terminal and run:'),
+      el('div', { class: 'cmd' }, el('code', {}, KILL_CMD), copyBtn),
+      el('p', { class: 'muted' }, 'This page connects by itself the moment the camera is free. You don\'t need to press anything here. '
+        + 'macOS takes the camera back about a second later, so this page must stay open and waiting while you run it.'),
+    ]
+    : [el('p', {}, 'Another program is using the camera. Close X RAW STUDIO, X Acquire and any photo importer.'),
+      el('p', { class: 'muted' }, 'This page connects by itself as soon as the camera is free.')];
+  body.push(el('p', { class: 'progress waiting' }, 'Waiting for the camera…'));
+  showMessage('Camera is busy', body);
+  $('#result .actions .primary').textContent = 'Stop waiting';
+  $('#result').addEventListener('close', () => abort.abort(), { once: true });
+}
+
 async function connect() {
   if (busy) return false;
   setBusy(true);
+  const abort = new AbortController();
+  let waiting = false;
   try {
-    camera = await connectCamera(log);
+    camera = await connectCamera(log, null, {
+      signal: abort.signal,
+      onBusy: () => { waiting = true; showWaiting(abort); },
+    });
+    if (waiting && $('#result').open) { waiting = false; $('#result').close(); toast(`Connected to ${camera.model}`); }
     slotInfo = [];
     renderCamera();
     if (camera.supportsSlots) await readSlots();
@@ -547,6 +576,7 @@ async function restore(backup) {
 function showMessage(title, body, undoBackup = null) {
   $('#r-title').textContent = title;
   $('#r-body').replaceChildren(...body);
+  $('#result .actions .primary').textContent = 'Done';
   const undo = $('#r-undo');
   undo.hidden = !undoBackup;
   if (undoBackup) {

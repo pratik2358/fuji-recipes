@@ -195,8 +195,9 @@
       </ol>
       <h3>If it won't connect</h3>
       <ul>
-        <li><b>Mac:</b> macOS grabs cameras for Photos and Image Capture. Quit those apps. If it still fails, open Terminal,
-          run <code>killall -9 ptpcamerad</code>, and press Connect within a few seconds.</li>
+        <li><b>Mac:</b> macOS's photo importer (<code>ptpcamerad</code>) grabs every camera that's plugged in. Press Connect;
+          the page then waits. Open Terminal and run <code>killall -9 ptpcamerad</code>. macOS takes the camera back about a
+          second later, but the waiting page catches it first and connects by itself.</li>
         <li><b>Windows:</b> close X RAW STUDIO, X Acquire and any photo importer. If Chrome still can't open the camera, the
           Windows camera driver may be holding it.</li>
         <li><b>Linux:</b> you may need a udev rule: <code>SUBSYSTEM=="usb", ATTR{idVendor}=="04cb", MODE="0666"</code>.</li>

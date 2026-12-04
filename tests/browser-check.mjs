@@ -36,7 +36,12 @@ const FAKE_USB = `
         { endpointNumber: 1, direction: 'in', type: 'bulk' }, { endpointNumber: 2, direction: 'out', type: 'bulk' },
         { endpointNumber: 3, direction: 'in', type: 'interrupt' }] } }] };
     },
-    async claimInterface() { await ready; }, async releaseInterface() {}, async clearHalt() {},
+    // Like macOS's ptpcamerad: the interface is held by someone else until window.heldUntil passes.
+    async claimInterface() {
+      await ready;
+      if (Date.now() < (window.heldUntil || 0)) throw new DOMException('Unable to claim interface.', 'NetworkError');
+    },
+    async releaseInterface() {}, async clearHalt() {},
     async transferOut(ep, data) { await window.fakeCam.send(new Uint8Array(data)); return { status: 'ok', bytesWritten: data.length }; },
     async transferIn(ep, len) { const b = await window.fakeCam.receive(); return { status: 'ok', data: new DataView(b.buffer, b.byteOffset, b.byteLength) }; },
   };
@@ -121,8 +126,13 @@ try {
   check('search', await evaluate(`document.querySelectorAll('.card').length`) === 1);
   await evaluate(`{ const s = document.querySelector('#search'); s.value = ''; s.dispatchEvent(new Event('input')) }`);
 
-  // connect & read slots
+  // connect while another program holds the camera: the page waits, then connects by itself
+  await evaluate(`window.heldUntil = Date.now() + 2500`);
   await click('#btn-camera');
+  await until(`document.querySelector('#r-title').textContent === 'Camera is busy'`);
+  check('busy camera shows the waiting screen', (await text('#r-body')).includes('Waiting for the camera'));
+  await shot('0-busy');
+  await until(`!document.querySelector('#result').open`, 10000);
   await until(`[...document.querySelectorAll('#slots .nm')].every(n => n.textContent !== '…')`);
   check('connects and reads C1–C7', (await text('#camera-label')).includes('X-T5'), await text('#camera-label'));
   await shot('2-connected');

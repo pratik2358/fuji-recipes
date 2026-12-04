@@ -17,7 +17,7 @@ Your recipes and backups stay in your browser (localStorage). Nothing is uploade
 2. On the camera: **Setup → Connection Setting → PC Connection Mode → USB RAW CONV./BACKUP RESTORE**.
 3. Plug the camera in and press **Connect camera**.
 
-On a Mac, if it won't connect: quit Photos and Image Capture. If it still fails, run `killall -9 ptpcamerad` in Terminal and press Connect again straight away. macOS grabs cameras for its photo importer.
+On a Mac, macOS's photo importer (`ptpcamerad`) grabs the camera as soon as it's plugged in. Press **Connect** and the page shows "Camera is busy" and keeps waiting. Then run `killall -9 ptpcamerad` in Terminal. macOS restarts it and takes the camera back about a second later, but the page retries every 50 ms, catches the gap and connects by itself. You don't have to be quick.
 
 ### What's written
 
