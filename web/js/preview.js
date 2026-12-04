@@ -11,9 +11,9 @@ import { filmById, normalizeRecipe } from './fuji.js';
 export const SAMPLES = [
   { id: 'sunset', label: 'Sunset' },
   { id: 'park', label: 'Park' },
-  { id: 'flowers', label: 'Flowers' },
+  { id: 'car', label: 'Classic car' },
   { id: 'street', label: 'Street' },
-  { id: 'portrait', label: 'Portrait' },
+  { id: 'musician', label: 'Musician' },
   { id: 'night', label: 'Night' },
   { id: 'alley', label: 'Alley' },
   { id: 'river', label: 'River' },
@@ -306,10 +306,10 @@ export function defaultSample(recipe) {
   const t = recipe.tags || [];
   if (filmById[recipe.film]?.mono) return 'alley';
   if (t.includes('night')) return 'night';
-  if (t.includes('portrait')) return 'portrait';
+  if (t.includes('portrait')) return 'musician';
   if (t.includes('vintage')) return 'street';
-  if (t.includes('indoor')) return 'flowers';
-  const day = ['sunset', 'park', 'flowers', 'street'];
+  if (t.includes('indoor')) return 'car';
+  const day = ['sunset', 'park', 'car', 'street'];
   let h = 0;
   for (const ch of String(recipe.id || recipe.name)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return day[h % day.length];

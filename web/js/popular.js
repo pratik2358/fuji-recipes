@@ -12,7 +12,7 @@ export const POPULAR = [
   {
     id: 'reggies-portra', name: "Reggie's Portra", by: 'Reggie Ballesteros', site: FXW,
     url: 'https://fujixweekly.com/2022/06/11/fujifilm-x-trans-iv-film-simulation-recipe-reggies-portra/',
-    tags: ['color', 'portrait', 'daylight'], sample: 'portrait',
+    tags: ['color', 'portrait', 'daylight'], sample: 'musician',
     description: 'Flattering, warm Portra-style colour that suits people. Auto white balance makes it easy to use anywhere.',
     film: 'classic-chrome', grain: 'weak-small', colorChrome: 'strong', colorChromeBlue: 'weak',
     wb: 'auto', wbRed: 2, wbBlue: -4, dr: 'auto',
@@ -42,7 +42,7 @@ export const POPULAR = [
   {
     id: 'kodachrome-64', name: 'Kodachrome 64', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2022/11/28/kodachrome-64-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'daylight', 'vintage'], sample: 'flowers',
+    tags: ['color', 'daylight', 'vintage'], sample: 'car',
     description: 'The classic slide-film look: warm, contrasty, with deep blue skies. For bright daylight.',
     film: 'classic-chrome', grain: 'weak-small', colorChrome: 'strong', colorChromeBlue: 'off',
     wb: 'daylight', wbRed: 2, wbBlue: -5, dr: '200',
@@ -112,7 +112,7 @@ export const POPULAR = [
   {
     id: 'kodak-portra-800-v3', name: 'Kodak Portra 800 v3', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2024/02/14/kodak-portra-800-v3-fujifilm-x-t5-x-trans-v-x-e4-x-trans-iv-film-simulation-recipe/',
-    tags: ['color', 'portrait', 'daylight'], sample: 'portrait',
+    tags: ['color', 'portrait', 'daylight'], sample: 'musician',
     description: 'Warm, grainy Portra 800. Lovely at golden hour, fine in shade and indoors by a window.',
     film: 'classic-chrome', grain: 'strong-large', colorChrome: 'strong', colorChromeBlue: 'off',
     wb: 'kelvin', kelvin: 6600, wbRed: -1, wbBlue: -3, dr: '400',
@@ -122,7 +122,7 @@ export const POPULAR = [
   {
     id: 'kodak-ultramax-400', name: 'Kodak Ultramax 400', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2023/01/17/kodak-ultramax-400-a-film-simulation-recipe-for-the-fujifilm-x-t5-x-trans-v/',
-    tags: ['color', 'daylight', 'indoor'], sample: 'flowers',
+    tags: ['color', 'daylight', 'indoor'], sample: 'car',
     description: 'Punchy everyday drugstore film. An all-rounder for daylight, indoors and night.',
     film: 'classic-chrome', grain: 'strong-large', colorChrome: 'weak', colorChromeBlue: 'off',
     wb: 'auto', wbRed: 1, wbBlue: -5, dr: 'auto',
@@ -162,7 +162,7 @@ export const POPULAR = [
   {
     id: 'nostalgia-negative', name: 'Nostalgia Negative', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2022/11/22/nostalgia-negative-my-first-fujifilm-x-t5-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'daylight', 'vintage'], sample: 'flowers',
+    tags: ['color', 'daylight', 'vintage'], sample: 'car',
     description: 'Rich, vintage analog colour for daylight, from midday to golden hour. Not for indoor bulbs.',
     film: 'nostalgic-neg', grain: 'strong-small', colorChrome: 'strong', colorChromeBlue: 'weak',
     wb: 'daylight', wbRed: 3, wbBlue: -3, dr: '400',
@@ -182,7 +182,7 @@ export const POPULAR = [
   {
     id: 'kodak-royal-gold-400', name: 'Kodak Royal Gold 400', by: RR, site: FXW,
     url: 'https://fujixweekly.com/2024/03/06/kodak-royal-gold-400-fujifilm-x-trans-iv-x-trans-v-film-simulation-recipe/',
-    tags: ['color', 'vintage'], sample: 'flowers',
+    tags: ['color', 'vintage'], sample: 'car',
     description: 'Saturated 1990s print colour with gold tones and vivid reds.',
     film: 'classic-neg', grain: 'strong-small', colorChrome: 'strong', colorChromeBlue: 'weak',
     wb: 'shade', wbRed: 3, wbBlue: 5, dr: '400',
