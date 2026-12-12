@@ -112,7 +112,8 @@ test('every library recipe writes to a camera and reads back the same', async ()
     const back = await cam.readSlot(slot);
     assert.equal(back.name, slotName(recipe.name));
     const got = propsToRecipe(back.name, back.props);
-    const keys = EDITABLE.filter(k => !(k === 'dr' && r.dr === 'auto'));
+    // DR Auto and Auto (White Priority) can't be written over USB yet, so they aren't compared.
+    const keys = EDITABLE.filter(k => !(k === 'dr' && r.dr === 'auto') && !(k === 'wb' && r.wb === 'auto-white'));
     if (!r.film.startsWith('acros') && !r.film.startsWith('mono') && r.film !== 'sepia') keys.push('color');
     else keys.push('monoWC', 'monoMG');
     if (r.wb === 'kelvin') keys.push('kelvin');

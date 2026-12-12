@@ -98,8 +98,9 @@ function whiteBalance(s, r) {
   else if (n.startsWith('incandescent') || n.startsWith('tungsten')) r.wb = 'incandescent';
   else if (n.startsWith('underwater')) r.wb = 'underwater';
   else return false;
-  const red = t.match(/([+-]?\d+)\s*(?:r\b|red)/i);
-  const blue = t.match(/([+-]?\d+)\s*(?:b\b|blue)/i);
+  // "+2 Red", "+2R", or the other way round: "R +2", "Red: +2".
+  const red = t.match(/([+-]?\d+)\s*(?:r\b|red)/i) || t.match(/\b(?:r|red)\s*:?\s*([+-]\d+)/i);
+  const blue = t.match(/([+-]?\d+)\s*(?:b\b|blue)/i) || t.match(/\b(?:b|blue)\s*:?\s*([+-]\d+)/i);
   if (red) r.wbRed = Number(red[1]);
   if (blue) r.wbBlue = Number(blue[1]);
   return true;
@@ -158,6 +159,10 @@ export function parseRecipeText(text) {
         if (field === FIELDS[0]) filmFound = true;
         recognized.push(line);
         continue;
+      }
+      // An unknown label before anything else is a title with a colon ("Neg Cream: Daylight").
+      if (!field && !r.name && !recognized.length && !unrecognized.length && line.length <= 60) {
+        r.name = line; recognized.push(line); continue;
       }
       unrecognized.push(line);
       continue;
