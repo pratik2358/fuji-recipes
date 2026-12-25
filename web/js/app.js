@@ -3,6 +3,7 @@ import {
   filmById, isMono, normalizeRecipe, propsToRecipe, recipeRows, recipeToText, slotName, recipeToWrites,
 } from './fuji.js';
 import { parseRecipeText } from './parse.js';
+import { matchesFilters, tagCounts } from './filter.js';
 import { LIBRARY } from './recipes.js';
 import { POPULAR } from './popular.js';
 import {
@@ -67,7 +68,7 @@ let camera = null;
 let slotInfo = [];          // index 0..6 → { name, recipe } read from the camera
 let sendSlot = store.get('fr.slot', 1);
 let current = null;         // recipe shown in the detail sheet
-const filters = { q: '', film: '', chip: 'all' };
+const filters = { q: '', film: '', source: 'all', type: '', tags: new Set() };
 
 const allRecipes = () => [
   ...mine.map(r => ({ ...r, source: 'mine' })),
@@ -137,32 +138,41 @@ const cardObserver = 'IntersectionObserver' in window ? new IntersectionObserver
 
 // ---- library --------------------------------------------------------------
 
-const CHIPS = [
-  ['all', 'All'], ['popular', 'Popular'], ['color', 'Color'], ['bw', 'Black & white'], ['mine', 'My recipes'],
-  ['daylight', 'Daylight'], ['indoor', 'Indoor'], ['night', 'Night'], ['portrait', 'Portrait'], ['vintage', 'Vintage'],
-];
+// First row: where recipes come from (one at a time) and colour or B&W (on/off). "All" clears every filter.
+const SOURCES = [['all', 'All'], ['popular', 'Popular'], ['mine', 'My recipes']];
+const TYPES = [['color', 'Color'], ['bw', 'Black & white']];
 
-function renderChips() {
-  $('#chips').replaceChildren(...CHIPS.map(([id, label]) => el('button', {
-    class: 'chip', type: 'button', 'aria-pressed': String(filters.chip === id),
-    onclick: () => { filters.chip = id; renderChips(); renderGrid(); },
-  }, label)));
+const tagLabel = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const anyFilter = () => filters.source !== 'all' || filters.type !== '' || filters.tags.size > 0;
+
+function chip(label, pressed, onclick) {
+  return el('button', { class: 'chip', type: 'button', 'aria-pressed': String(pressed), onclick }, label);
 }
 
-function matches(r) {
-  const mono = isMono(r.film);
-  if (filters.chip === 'mine' && r.source !== 'mine') return false;
-  if (filters.chip === 'popular' && r.source !== 'popular') return false;
-  if (filters.chip === 'color' && mono) return false;
-  if (filters.chip === 'bw' && !mono) return false;
-  if (!['all', 'popular', 'mine', 'color', 'bw'].includes(filters.chip) && !(r.tags || []).includes(filters.chip)) return false;
-  if (filters.film && r.film !== filters.film) return false;
-  if (filters.q) {
-    const hay = [r.name, r.description, r.by, filmById[r.film]?.label, ...(r.tags || [])].join(' ').toLowerCase();
-    if (!filters.q.toLowerCase().split(/\s+/).every(w => hay.includes(w))) return false;
-  }
-  return true;
+// Second row: a button for every tag the recipes use; pressing several shows recipes that have them all.
+function renderChips(recipes) {
+  const counts = tagCounts(recipes);
+  const known = new Set(counts.map(([t]) => t));
+  for (const t of filters.tags) if (!known.has(t)) filters.tags.delete(t);
+  $('#chips').replaceChildren(
+    ...SOURCES.map(([id, label]) => chip(label, id === 'all' ? !anyFilter() : filters.source === id, () => {
+      if (id === 'all') { filters.type = ''; filters.tags.clear(); }
+      filters.source = id; renderGrid();
+    })),
+    ...TYPES.map(([id, label]) => chip(label, filters.type === id, () => {
+      filters.type = filters.type === id ? '' : id; renderGrid();
+    })),
+  );
+  $('#tag-chips').replaceChildren(
+    ...counts.map(([t]) => chip(tagLabel(t), filters.tags.has(t), () => {
+      if (filters.tags.has(t)) filters.tags.delete(t); else filters.tags.add(t);
+      renderGrid();
+    })),
+    ...(filters.tags.size ? [el('button', { class: 'chip clear', type: 'button', onclick: () => { filters.tags.clear(); renderGrid(); } }, 'Clear')] : []),
+  );
 }
+
+const matches = (r) => matchesFilters(r, filters);
 
 function card(r) {
   const cp = cameraPreview(r);
@@ -188,9 +198,13 @@ function card(r) {
 }
 
 function renderGrid() {
-  const list = allRecipes().filter(matches);
+  const all = allRecipes();
+  const list = all.filter(matches);
+  renderChips(all);
   $('#grid').replaceChildren(...list.map(card));
   $('#empty').hidden = list.length > 0;
+  const noun = (n) => `${n} recipe${n === 1 ? '' : 's'}`;
+  $('#count').textContent = list.length === all.length ? noun(all.length) : `Showing ${list.length} of ${noun(all.length)}`;
 }
 
 function setupFilters() {
@@ -198,7 +212,6 @@ function setupFilters() {
     ...FILMS.map(f => el('option', { value: f.id }, f.label)));
   $('#film-filter').addEventListener('change', (e) => { filters.film = e.target.value; renderGrid(); });
   $('#search').addEventListener('input', (e) => { filters.q = e.target.value.trim(); renderGrid(); });
-  renderChips();
 }
 
 // ---- detail sheet ----------------------------------------------------------

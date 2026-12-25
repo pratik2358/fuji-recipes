@@ -105,6 +105,11 @@ select { appearance: none; padding-right: 28px;
 .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 18px; }
 .chip { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .chip[aria-pressed="true"] { background: var(--fg); color: #111; border-color: var(--fg); }
+.chips#chips { margin-bottom: 8px; }
+.tag-chips { margin-top: 0; }
+.tag-chips .chip { height: 26px; padding: 0 10px; font-size: 12px; }
+.chip.clear { border-style: dashed; }
+.count { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
 
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
 .card {

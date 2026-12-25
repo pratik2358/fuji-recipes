@@ -7,6 +7,9 @@ import { createServer } from 'node:http';
 import { readFile, mkdir, writeFile, mkdtemp } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { LIBRARY } from '../web/js/recipes.js';
+import { POPULAR } from '../web/js/popular.js';
+import { matchesFilters } from '../web/js/filter.js';
 
 const ROOT = resolve(new URL('..', import.meta.url).pathname);
 const OUT = resolve(process.argv[2] || join(tmpdir(), 'film-recipes-check'));
@@ -127,7 +130,9 @@ try {
   await S('Emulation.setDeviceMetricsOverride', { width: 1400, height: 1000, deviceScaleFactor: 1, mobile: false });
   await S('Page.navigate', { url: `http://localhost:${port}/web/` });
   await until(`document.querySelectorAll('.card').length > 0`);
-  check('library renders', await evaluate(`document.querySelectorAll('.card').length`) === 53);
+  const BUILT_IN = [...POPULAR.map(r => ({ ...r, source: 'popular' })), ...LIBRARY.map(r => ({ ...r, source: 'built-in' }))];
+  const expect = (f) => BUILT_IN.filter(r => matchesFilters(r, { q: '', film: '', source: 'all', type: '', tags: new Set(), ...f })).length;
+  check('library renders', await evaluate(`document.querySelectorAll('.card').length`) === BUILT_IN.length);
   await until(`document.querySelectorAll('.card .ba:not(.loading)').length >= 8`, 30000);
   check('card previews render', await evaluate(`!document.querySelector('.ba.failed')`));
   await shot('1-library');
@@ -159,6 +164,27 @@ try {
   await evaluate(`{ const s = document.querySelector('#search'); s.value = 'neon'; s.dispatchEvent(new Event('input')) }`);
   check('search', await evaluate(`document.querySelectorAll('.card').length`) === 1);
   await evaluate(`{ const s = document.querySelector('#search'); s.value = ''; s.dispatchEvent(new Event('input')) }`);
+  const cards = () => evaluate(`document.querySelectorAll('.card').length`);
+  const press = (label, sel = '.chip') => evaluate(`[...document.querySelectorAll(${JSON.stringify(sel)})].find(c => c.textContent === ${JSON.stringify(label)}).click()`);
+  check('count, unfiltered', await text('#count') === `${BUILT_IN.length} recipes`, await text('#count'));
+  await press('Daylight', '#tag-chips .chip');
+  const daylight = expect({ tags: new Set(['daylight']) });
+  check('one tag', await cards() === daylight, `${await cards()} cards, expected ${daylight}`);
+  check('count, filtered', await text('#count') === `Showing ${daylight} of ${BUILT_IN.length} recipes`, await text('#count'));
+  await press('Warm', '#tag-chips .chip');
+  const both = expect({ tags: new Set(['daylight', 'warm']) });
+  await shot('1e-tags');
+  check('two tags: recipes with both', await cards() === both && both < daylight, `${await cards()} cards, expected ${both}`);
+  await press('Color');
+  check('tags and colour together', await cards() === expect({ tags: new Set(['daylight', 'warm']), type: 'color' }));
+  await press('Color');
+  await press('Warm', '#tag-chips .chip');
+  check('unpressing a tag', await cards() === daylight);
+  await press('Clear', '#tag-chips .chip');
+  check('clear', await cards() === BUILT_IN.length);
+  await press('Night', '#tag-chips .chip');
+  await press('All');
+  check('All clears the tags', await cards() === BUILT_IN.length && !(await evaluate(`document.querySelector('#tag-chips [aria-pressed="true"]')`)));
 
   // connect while another program holds the camera: the page waits, then connects by itself
   await evaluate(`window.heldUntil = Date.now() + 2500`);

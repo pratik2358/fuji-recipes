@@ -2,7 +2,7 @@
 
 A website with film simulation recipes for Fujifilm X cameras. Pick a recipe, plug the camera in with a USB cable, and send the recipe straight to a custom settings slot (C1–C7) from the browser. There's nothing to install.
 
-- 35 popular recipes for X-Trans V cameras from [Fuji X Weekly](https://fujixweekly.com), credited and linked to each recipe's page, plus 18 originals; search and filter by Popular, Color, B&W, Daylight, Indoor, Night, Portrait, Vintage
+- 35 popular recipes for X-Trans V cameras from [Fuji X Weekly](https://fujixweekly.com), credited and linked to each recipe's page, plus 18 originals; search, and filter by Popular, My recipes, Color or B&W and by any tag (Daylight, Night, Portrait, Warm, …), combining tags to narrow the list; the page shows how many recipes match
 - Before/after previews of every recipe, rendered by a real Fujifilm camera from RAW files (drag to compare). Your own recipes and your own photos get a simulated preview, which stays on your device
 - Make your own recipes, or paste one from a recipe website ("Paste recipe" reads the usual `Label: value` layout)
 - Share a recipe as a link, or copy it as text
