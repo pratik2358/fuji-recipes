@@ -8,6 +8,7 @@ import { parseRecipeText } from '../web/js/parse.js';
 import { PTPSession, FujiCamera } from '../web/js/camera.js';
 import { LIBRARY } from '../web/js/recipes.js';
 import { POPULAR } from '../web/js/popular.js';
+import { matchesFilters, tagCounts } from '../web/js/filter.js';
 import { typicalExposure, defaultSample, SAMPLES } from '../web/js/preview.js';
 import { FakeCamera } from './fake-camera.mjs';
 
@@ -299,4 +300,29 @@ test('the RAF\'s shooting DR is read and no recipe is rendered past it', async (
   await cam.loadRaf(fakeRaf(400));
   await cam.renderRecipe(POPULAR.find(r => r.id === 'kodak-portra-400-v2'));
   assert.equal(fake.renders.at(-1)[6], 400, 'a DR400 RAF renders DR400 recipes at DR400');
+});
+
+test('filters: every selected tag, with source, colour and search', () => {
+  const f = (o) => ({ q: '', film: '', source: 'all', type: '', tags: new Set(), ...o });
+  const night = { name: 'A', film: 'classic-neg', tags: ['color', 'night', 'portrait'], source: 'mine' };
+  const day = { name: 'B', film: 'provia', tags: ['color', 'daylight', 'portrait'], source: 'popular' };
+  const mono = { name: 'C', film: 'acros', tags: ['bw', 'night'], source: 'mine' };
+  const all = [night, day, mono];
+  const names = (o) => all.filter(r => matchesFilters(r, f(o))).map(r => r.name).join('');
+  assert.equal(names({}), 'ABC', 'no filter shows everything');
+  assert.equal(names({ tags: new Set(['night']) }), 'AC');
+  assert.equal(names({ tags: new Set(['night', 'portrait']) }), 'A', 'several tags: only recipes with all of them');
+  assert.equal(names({ tags: new Set(['night']), type: 'bw' }), 'C');
+  assert.equal(names({ tags: new Set(['portrait']), source: 'mine' }), 'A');
+  assert.equal(names({ source: 'popular' }), 'B');
+  assert.equal(names({ q: 'daylight' }), 'B', 'search still finds tags');
+  assert.equal(names({ tags: new Set(['sunset']) }), '');
+});
+
+test('tag buttons: every tag in use, most used first, without color and bw', () => {
+  const counts = tagCounts([
+    { tags: ['color', 'night', 'warm'] }, { tags: ['color', 'night', 'night'] }, { tags: ['bw', 'cool'] }, {},
+  ]);
+  assert.deepEqual(counts, [['night', 2], ['cool', 1], ['warm', 1]]);
+  assert.ok(tagCounts([...POPULAR, ...LIBRARY]).some(([t]) => t === 'daylight'));
 });
